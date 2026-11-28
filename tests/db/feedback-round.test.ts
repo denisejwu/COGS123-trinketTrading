@@ -1,5 +1,5 @@
 /**
- * Feedback round (0010): Tradity rename, real event hosts, in-person
+ * Feedback round (0010, 0011): Tradity rename, the HOST account, in-person
  * trade quests, real-people-first matches and "swaps like this".
  */
 import { describe, it, expect, beforeAll } from "vitest";
@@ -78,28 +78,43 @@ describe("Tradity rename", () => {
   });
 });
 
-describe("event hosts", () => {
-  it("only the host can run an event; starter events are claimed once", async () => {
-    const a = await memberOf(blindBoxes, "Host A");
-    const b = await memberOf(blindBoxes, "Guest B");
+describe("the HOST account (0011)", () => {
+  it("only HOST with no school can run the starter events", async () => {
+    const host = await memberOf(blindBoxes, "HOST");
+    const fakeHost = await memberOf(blindBoxes, "HOST", "UC San Diego"); // has a school, so not the host
+    const lower = await memberOf(blindBoxes, "host"); // must be capital letters
+    const guest = await memberOf(blindBoxes, "Guest");
     const { rows } = await db.query<{ id: string }>(
       "select id from public.events where community_id = $1 and title = 'Meet & Trade Party'",
       [blindBoxes],
     );
     const eventId = rows[0].id;
 
-    // Nobody hosts it yet, so nobody gets host controls.
-    expect(await rpc<boolean>(db, a, "can_host_event", { p_event_id: eventId })).toBe(false);
-    await expect(rpc(db, a, "set_event_status", { p_event_id: eventId, p_status: "live" })).rejects.toThrow(/Only the host/);
+    for (const someone of [fakeHost, lower, guest]) {
+      expect(await rpc<boolean>(db, someone, "can_host_event", { p_event_id: eventId })).toBe(false);
+      await expect(rpc(db, someone, "set_event_status", { p_event_id: eventId, p_status: "live" })).rejects.toThrow(
+        /Only the host/,
+      );
+    }
+    expect(await rpc<boolean>(db, host, "is_host_account")).toBe(true);
+    expect(await rpc<boolean>(db, host, "can_host_event", { p_event_id: eventId })).toBe(true);
 
-    await rpc(db, a, "claim_event_host", { p_event_id: eventId });
-    expect(await rpc<boolean>(db, a, "can_host_event", { p_event_id: eventId })).toBe(true);
-    expect(await rpc<boolean>(db, b, "can_host_event", { p_event_id: eventId })).toBe(false);
-    await expect(rpc(db, b, "claim_event_host", { p_event_id: eventId })).rejects.toThrow(/already has a host/);
-
-    await rpc(db, a, "set_event_status", { p_event_id: eventId, p_status: "live" });
+    await rpc(db, host, "set_event_status", { p_event_id: eventId, p_status: "live" });
+    await rpc(db, host, "set_event_status", { p_event_id: eventId, p_status: "ended" });
     const ev = await db.query<{ status: string }>("select status::text from public.events where id = $1", [eventId]);
-    expect(ev.rows[0].status).toBe("live");
+    expect(ev.rows[0].status).toBe("ended");
+  });
+
+  it("still lets people run events they created", async () => {
+    const maker = await memberOf(blindBoxes, "Maker");
+    const { rows } = await asUser(db, maker, (tx) =>
+      tx.query<{ id: string }>(
+        `insert into public.events (community_id, created_by, type, title, starts_at)
+         values ($1, $2, 'swap_meet', 'My own meetup', now()) returning id`,
+        [blindBoxes, maker],
+      ),
+    );
+    expect(await rpc<boolean>(db, maker, "can_host_event", { p_event_id: rows[0].id })).toBe(true);
   });
 });
 

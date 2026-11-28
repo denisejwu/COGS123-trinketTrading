@@ -62,8 +62,10 @@ export function NotificationBell({
     };
   }, [userId]);
 
+  // The wrapper and the link are both flex boxes: as a plain inline link,
+  // the red count badge floated above the bell instead of sitting on it.
   return (
-    <span className="relative">
+    <span className="relative flex">
       <Link
         href="/notifications"
         onClick={hideBellTip}
@@ -71,7 +73,7 @@ export function NotificationBell({
           unread > 0 ? `Notifications (${unread} unread)` : "Notifications"
         }
         aria-current={pathname === "/notifications" ? "page" : undefined}
-        className="relative rounded-full p-2 text-muted hover:bg-accent-soft hover:text-navy"
+        className="relative flex rounded-full p-2 text-muted hover:bg-accent-soft hover:text-navy"
       >
         <Bell aria-hidden="true" size={22} />
         {unread > 0 && (
@@ -93,7 +95,7 @@ export function NotificationBell({
           {/* Little arrow pointing up at the bell */}
           <span
             aria-hidden="true"
-            className="absolute -top-1.5 right-4 h-3 w-3 rotate-45 bg-navy"
+            className="absolute -top-1.5 right-[13px] h-3 w-3 rotate-45 bg-navy"
           />
           You got an offer! 🎉 Tap the bell to see it.
           <button

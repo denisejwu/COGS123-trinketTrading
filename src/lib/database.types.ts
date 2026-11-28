@@ -1535,12 +1535,6 @@ export type Database = {
         };
         Returns: undefined;
       };
-      claim_event_host: {
-        Args: {
-          p_event_id: string;
-        };
-        Returns: undefined;
-      };
       claim_starter_pack: {
         Args: {
           p_community_id: string;
@@ -1647,6 +1641,12 @@ export type Database = {
       is_demo: {
         Args: {
           p_user: string;
+        };
+        Returns: boolean;
+      };
+      is_host_account: {
+        Args: {
+          p_user?: string;
         };
         Returns: boolean;
       };

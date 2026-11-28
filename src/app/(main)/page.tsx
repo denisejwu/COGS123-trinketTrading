@@ -1,5 +1,6 @@
 import type { NextSteps } from "@/components/NextStepCard";
 import { requireProfile } from "@/lib/auth";
+import { isHostAccount } from "@/lib/host";
 import { EVENT_SUMMARY_SELECT, sortEvents, type EventSummary } from "@/lib/events";
 import { LISTING_CARD_SELECT, type ListingCardData } from "@/lib/listings";
 import { createClient } from "@/lib/supabase/server";
@@ -7,6 +8,22 @@ import { HomeView, type ActiveSwap, type CommunityFeed, type FeedPost, type Trad
 
 /** How many of your rooms get a feed card on Home. */
 const FEED_ROOMS = 3;
+/** Practice traders only appear as a couple of examples... */
+const PRACTICE_EXAMPLES = 2;
+/** ...while real people's items fill the rest, as people join. */
+const MAX_REAL_MATCHES = 6;
+const MAX_REAL_NEW_ITEMS = 8;
+
+/**
+ * Real people's items first (up to `maxReal`), then at most 2 practice
+ * trader items as examples. As more people join and open their boxes,
+ * their items take over these sections.
+ */
+function realPeopleFirst<T>(items: T[], isPractice: (item: T) => boolean, maxReal: number) {
+  const real = items.filter((item) => !isPractice(item)).slice(0, maxReal);
+  const practice = items.filter(isPractice).slice(0, PRACTICE_EXAMPLES);
+  return [...real, ...practice];
+}
 
 /**
  * Home page: your next step, your swaps, what's happening in your
@@ -22,7 +39,8 @@ export default async function HomePage() {
       .select("community:communities ( id, slug, name, cover_path, community_members ( count ) )")
       .eq("user_id", profile.id)
       .order("joined_at", { ascending: false }),
-    supabase.rpc("get_trade_matches", { p_limit: 4 }),
+    // Extra rows so there are enough real people's matches to choose from.
+    supabase.rpc("get_trade_matches", { p_limit: 24 }),
     // Security rules only return swaps you're part of.
     supabase
       .from("trades")
@@ -121,21 +139,28 @@ export default async function HomePage() {
     memberCount: room.community_members[0]?.count ?? 0,
     events: events.filter((e) => e.community_id === room.id).slice(0, 2),
     posts: posts.filter((p) => p.community_id === room.id).slice(0, 2),
-    listings: listings.filter((l) => l.community_id === room.id).slice(0, 8),
+    listings: realPeopleFirst(
+      listings.filter((l) => l.community_id === room.id),
+      (l) => Boolean(l.owner.is_demo),
+      MAX_REAL_NEW_ITEMS,
+    ),
   }));
 
   const byId = new Map(((matchListings ?? []) as unknown as ListingCardData[]).map((l) => [l.id, l]));
-  const matches: TradeMatch[] = rows.flatMap((row) => {
+  const allMatches: TradeMatch[] = rows.flatMap((row) => {
     const mine = byId.get(row.my_listing_id);
     const theirs = byId.get(row.their_listing_id);
     if (!mine || !theirs) return [];
     return [{ kind: row.match_kind as TradeMatch["kind"], mine, theirs }];
   });
+  const matches = realPeopleFirst(allMatches, (m) => Boolean(m.theirs.owner.is_demo), MAX_REAL_MATCHES);
 
   // Haven't opened your starter pack yet? It opens into your newest
   // community, or Blind Boxes if you haven't joined any.
+  // (The HOST account runs the session, so it doesn't get one.)
+  const isHost = isHostAccount(profile);
   let starterPack: { communityId: string; communityName: string; communitySlug: string } | null = null;
-  if (!profile.starter_pack_claimed_at) {
+  if (!profile.starter_pack_claimed_at && !isHost) {
     const target =
       communities[0] ??
       (await supabase.from("communities").select("id, slug, name").eq("slug", "blind-boxes").maybeSingle()).data;
@@ -145,6 +170,7 @@ export default async function HomePage() {
   return (
     <HomeView
       starterPack={starterPack}
+      hostRoomSlug={isHost ? (communities[0]?.slug ?? "blind-boxes") : null}
       displayName={profile.display_name}
       myLocation={profile.location}
       feeds={feeds}

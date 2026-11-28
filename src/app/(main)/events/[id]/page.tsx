@@ -85,7 +85,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ev
                 <MapPin aria-hidden="true" size={16} />
                 {event.place}
               </span>
-              <span>{event.host ? `Hosted by ${event.host.display_name}` : "No host yet"}</span>
+              <span>{event.host ? `Hosted by ${event.host.display_name}` : "Run by the HOST"}</span>
             </p>
           </div>
         </div>
@@ -142,7 +142,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ev
           {event.status === "upcoming"
             ? event.host
               ? `Starts when ${event.host.display_name} taps Start. You can already do step 1.`
-              : "Starts when the host taps Start. You can already do step 1."
+              : "Starts when the HOST taps Start. You can already do step 1."
             : event.status === "live"
               ? "It's on! Start with step 1."
               : "This event has ended."}

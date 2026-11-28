@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, MapPin, MessageSquare, Sparkles, Users } from "lucide-react";
+import { ArrowRight, Crown, MapPin, MessageSquare, QrCode, Sparkles, Users } from "lucide-react";
 import { Avatar } from "@/components/Avatar";
 import { NextStepCard, type NextSteps } from "@/components/NextStepCard";
 import { StarterPackCard } from "@/components/StarterPackCard";
@@ -65,6 +65,7 @@ export function HomeView({
   activeSwaps,
   starterPack,
   nextSteps,
+  hostRoomSlug,
 }: {
   displayName: string;
   myLocation: string | null;
@@ -77,6 +78,8 @@ export function HomeView({
   starterPack?: { communityId: string; communityName: string; communitySlug: string } | null;
   /** The guide card (once your pack is open). */
   nextSteps?: NextSteps | null;
+  /** Set for the HOST account: the room whose QR screen it runs. */
+  hostRoomSlug?: string | null;
 }) {
   return (
     <div className="space-y-10">
@@ -88,6 +91,23 @@ export function HomeView({
           communityName={starterPack.communityName}
           communitySlug={starterPack.communitySlug}
         />
+      )}
+
+      {hostRoomSlug && (
+        <section className="flex flex-col gap-4 rounded-3xl border-2 border-[#f5b301] bg-[#fff8e6] p-5 sm:flex-row sm:items-center">
+          <Crown aria-hidden="true" size={36} className="shrink-0 text-[#8a5a00]" />
+          <div className="flex-1 space-y-1">
+            <h2 className="text-xl font-extrabold">You&apos;re the HOST</h2>
+            <p className="text-sm text-navy">
+              You can start and end every event. Put the QR screen on the projector: it has the join code and a
+              Start / End button for each event.
+            </p>
+          </div>
+          <Link href={`/c/${hostRoomSlug}/present`} className={buttonClasses("primary", "shrink-0")}>
+            <QrCode aria-hidden="true" size={18} />
+            Open the QR screen
+          </Link>
+        </section>
       )}
 
       {nextSteps && <NextStepCard steps={nextSteps} />}
@@ -161,7 +181,11 @@ export function HomeView({
               <Sparkles aria-hidden="true" size={20} className="text-accent" />
               Suggested trades
             </h2>
-            <p className="text-sm text-muted">Active listings that fit what you and they are collecting. People near you first.</p>
+            <p className="text-sm text-muted">
+              {matches.some((m) => !m.theirs.owner.is_demo)
+                ? "Active listings that fit what you and they are collecting. People near you first."
+                : "Two examples from practice traders for now. Matches with real people show up here as they join."}
+            </p>
           </div>
           <ul className="grid gap-4 md:grid-cols-2">
             {matches.map((match) => (
@@ -278,6 +302,9 @@ function CommunityFeedCard({ feed }: { feed: CommunityFeed }) {
         {feed.listings.length > 0 ? (
           <div className="space-y-2">
             <p className="text-xs font-extrabold uppercase tracking-wide text-muted">New in the room</p>
+            {feed.listings.every((l) => l.owner.is_demo) && (
+              <p className="text-xs text-muted">Examples from practice traders. New people&apos;s items appear here as they join.</p>
+            )}
             <ul className="-mx-3 flex gap-3 overflow-x-auto px-3 pb-1">
               {feed.listings.map((listing) => (
                 <li key={listing.id} className="w-36 shrink-0">

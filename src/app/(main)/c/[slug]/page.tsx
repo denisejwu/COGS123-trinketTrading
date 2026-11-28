@@ -10,6 +10,7 @@ import { Notice } from "@/components/ui/Notice";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { buttonClasses } from "@/components/ui/button";
 import { requireProfile } from "@/lib/auth";
+import { isHostAccount } from "@/lib/host";
 import { plural } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { joinCommunity, leaveCommunity } from "./actions";
@@ -122,7 +123,7 @@ export default async function CommunityPage({ params, searchParams }: PageProps<
         </Notice>
       )}
 
-      {isMember && !me.starter_pack_claimed_at && (
+      {isMember && !me.starter_pack_claimed_at && !isHostAccount(me) && (
         <StarterPackCard communityId={community.id} communityName={community.name} communitySlug={community.slug} />
       )}
 

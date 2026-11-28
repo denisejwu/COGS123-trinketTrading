@@ -12,6 +12,8 @@ import { formText, type FormState } from "@/lib/validation";
 
 function refreshEvent(eventId: string) {
   revalidatePath(`/events/${eventId}`);
+  // The HOST also starts / ends events from the room's QR screen.
+  revalidatePath("/c/[slug]/present", "page");
 }
 
 // ---------------------------------------------------------------------------
@@ -178,14 +180,4 @@ export async function getTradeQuest(formData: FormData) {
   revalidatePath(`/events/${eventId}`);
   // Nobody else has an item yet: say so on the page.
   redirect(data ? `/events/${eventId}` : `/events/${eventId}?quest=none`);
-}
-
-/** Become the host of an event that has no host yet (from the QR screen). */
-export async function claimEventHost(formData: FormData) {
-  await requireUserId();
-  const eventId = formText(formData, "event_id");
-  const supabase = await createClient();
-  await supabase.rpc("claim_event_host", { p_event_id: eventId });
-  revalidatePath(`/events/${eventId}`);
-  revalidatePath(`/c/${formText(formData, "slug")}/present`);
 }

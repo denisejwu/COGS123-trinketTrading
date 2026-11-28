@@ -3,16 +3,17 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import QRCode from "qrcode";
-import { CalendarDays, Crown, Users } from "lucide-react";
+import { Crown, Users } from "lucide-react";
 import { Avatar } from "@/components/Avatar";
 import { CopyLinkButton } from "@/components/CopyLinkButton";
 import { RoomLive } from "@/components/communities/RoomLive";
-import { SubmitButton } from "@/components/ui/SubmitButton";
+import { ActionButton } from "@/components/ui/ActionButton";
 import { buttonClasses } from "@/components/ui/button";
 import { EVENT_STATUS_LABEL } from "@/lib/event-types";
 import { sortEvents } from "@/lib/events";
-import { claimEventHost } from "../../../events/actions";
-import { requireUserId } from "@/lib/auth";
+import { setEventStatus } from "../../../events/actions";
+import { requireProfile } from "@/lib/auth";
+import { isHostAccount } from "@/lib/host";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Room QR code" };
@@ -20,12 +21,12 @@ export const metadata: Metadata = { title: "Room QR code" };
 /**
  * The host screen: put this on a projector. People scan the QR code,
  * type their name and they're in. The counter and names update live.
- * The person running it can also claim the room's events here, which
- * makes them the host (only hosts see the start / end buttons).
+ * The HOST account (name "HOST", no school) also gets a Start / End
+ * button for every event here.
  */
 export default async function PresentRoomPage({ params }: PageProps<"/c/[slug]/present">) {
   const { slug } = await params;
-  const myId = await requireUserId();
+  const isHost = isHostAccount(await requireProfile());
   const supabase = await createClient();
 
   const { data: community } = await supabase.from("communities").select("id, slug, name").eq("slug", slug).maybeSingle();
@@ -42,9 +43,7 @@ export default async function PresentRoomPage({ params }: PageProps<"/c/[slug]/p
     supabase
       .from("events")
       .select(
-        `id, title, status, starts_at, host_id, created_by,
-         hoster:profiles!events_host_id_fkey ( display_name ),
-         creator:profiles!events_created_by_fkey ( display_name )`,
+"id, title, type, status, starts_at",
       )
       .eq("community_id", community.id)
       .neq("status", "ended")
@@ -113,41 +112,43 @@ export default async function PresentRoomPage({ params }: PageProps<"/c/[slug]/p
         </section>
       </div>
 
-      {events.length > 0 && (
-        <section aria-labelledby="host-heading" className="space-y-3 rounded-3xl border border-line bg-card p-6">
+      {/* Only the HOST account sees this: start / end every event from here. */}
+      {isHost && events.length > 0 && (
+        <section aria-labelledby="host-heading" className="space-y-3 rounded-3xl border-2 border-[#f5b301] bg-card p-6">
           <div>
             <h2 id="host-heading" className="flex items-center gap-2 text-xl font-extrabold">
-              <CalendarDays aria-hidden="true" size={22} className="text-accent" />
-              Events in this room
+              <Crown aria-hidden="true" size={22} className="text-[#8a5a00]" />
+              Events in this room (HOST only)
             </h2>
-            <p className="text-sm text-muted">
-              Running the session? Host an event to get its Start / End buttons. Only the host sees them.
-            </p>
+            <p className="text-sm text-muted">Start an event when you&apos;re ready, and end it when it&apos;s over.</p>
           </div>
           <ul className="divide-y divide-line">
             {events.map((event) => {
-              const hostId = event.host_id ?? event.created_by;
-              const hostName = (event.hoster ?? event.creator)?.display_name;
               const status = EVENT_STATUS_LABEL[event.status];
               return (
                 <li key={event.id} className="flex flex-wrap items-center gap-3 py-3">
                   <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${status.className}`}>{status.label}</span>
-                  <span className="min-w-0 flex-1 font-bold">{event.title}</span>
-                  {hostId === myId ? (
-                    <Link href={`/events/${event.id}`} className={buttonClasses("primary")}>
-                      <Crown aria-hidden="true" size={16} />
-                      You host this: open
+                  <Link href={`/events/${event.id}`} className="min-w-0 flex-1 font-bold hover:underline">
+                    {event.title}
+                  </Link>
+                  {event.status === "upcoming" ? (
+                    <ActionButton action={setEventStatus} fields={{ event_id: event.id, status: "live" }} pendingText="Starting…">
+                      Start
+                    </ActionButton>
+                  ) : event.type === "mystery_swap" ? (
+                    <Link href={`/events/${event.id}`} className={buttonClasses("secondary")}>
+                      Open to shuffle
                     </Link>
-                  ) : hostId ? (
-                    <span className="text-sm text-muted">Hosted by {hostName ?? "someone"}</span>
                   ) : (
-                    <form action={claimEventHost}>
-                      <input type="hidden" name="event_id" value={event.id} />
-                      <input type="hidden" name="slug" value={community.slug} />
-                      <SubmitButton variant="secondary" pendingText="…">
-                        Host this
-                      </SubmitButton>
-                    </form>
+                    <ActionButton
+                      action={setEventStatus}
+                      fields={{ event_id: event.id, status: "ended" }}
+                      variant="secondary"
+                      pendingText="Ending…"
+                      confirmText={`End “${event.title}”?`}
+                    >
+                      End
+                    </ActionButton>
                   )}
                 </li>
               );
