@@ -4,8 +4,19 @@ import { useState } from "react";
 import Image from "next/image";
 import { publicImageUrl } from "@/lib/storage";
 
-/** Big photo plus clickable thumbnails underneath. */
-export function ListingGallery({ paths, title }: { paths: string[]; title: string }) {
+/**
+ * Big photo plus clickable thumbnails underneath. `overlay` sits in the
+ * top-right corner of the photo (the "I want this" heart).
+ */
+export function ListingGallery({
+  paths,
+  title,
+  overlay,
+}: {
+  paths: string[];
+  title: string;
+  overlay?: React.ReactNode;
+}) {
   const [active, setActive] = useState(0);
   const current = paths[active] ?? paths[0];
 
@@ -22,6 +33,7 @@ export function ListingGallery({ paths, title }: { paths: string[]; title: strin
             className="object-cover"
           />
         )}
+        {overlay && <div className="absolute right-3 top-3">{overlay}</div>}
       </div>
 
       {paths.length > 1 && (

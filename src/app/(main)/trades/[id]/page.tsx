@@ -55,6 +55,13 @@ export default async function SwapRoomPage({ params }: PageProps<"/trades/[id]">
         </div>
       </header>
 
+      {status === "planning" && !other.is_demo && (
+        <Notice tone="info">
+          <strong>In the same room?</strong> Find {other.display_name} and swap together: you both tap
+          &ldquo;Confirm swap&rdquo; at the same time.
+        </Notice>
+      )}
+
       <div className="grid gap-6 lg:grid-cols-[1fr_24rem]">
         <div className="min-w-0 space-y-5">
           {status === "completed" && <CompletedPanel swap={swap} />}
@@ -69,7 +76,10 @@ export default async function SwapRoomPage({ params }: PageProps<"/trades/[id]">
             </h2>
             <div className="grid gap-4 md:grid-cols-2">
               <ItemList title={status === "completed" ? "You gave" : "You give"} items={swap.giving} />
-              <ItemList title={status === "completed" ? "You got" : "You get"} items={swap.getting} />
+              <ItemList
+                title={status === "completed" ? `@${other.username} gave` : `@${other.username} gives`}
+                items={swap.getting}
+              />
             </div>
           </section>
 

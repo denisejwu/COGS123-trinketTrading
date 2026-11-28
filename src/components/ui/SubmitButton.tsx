@@ -13,6 +13,9 @@ export function SubmitButton({
   variant = "primary",
   className = "",
   disabled = false,
+  title,
+  "aria-label": ariaLabel,
+  "aria-pressed": ariaPressed,
 }: {
   children: React.ReactNode;
   pendingText?: string;
@@ -20,10 +23,21 @@ export function SubmitButton({
   className?: string;
   /** Extra reason to disable, e.g. while photos are still uploading. */
   disabled?: boolean;
+  /** Tooltip, and labels for icon-only buttons. */
+  title?: string;
+  "aria-label"?: string;
+  "aria-pressed"?: boolean;
 }) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" disabled={pending || disabled} className={buttonClasses(variant, className)}>
+    <button
+      type="submit"
+      disabled={pending || disabled}
+      title={title}
+      aria-label={ariaLabel}
+      aria-pressed={ariaPressed}
+      className={buttonClasses(variant, className)}
+    >
       {pending ? pendingText : children}
     </button>
   );

@@ -20,7 +20,7 @@ export async function reportContent(_prev: FormState, formData: FormData): Promi
     reason,
   });
   if (error) return { status: "error", message: `Couldn't send the report: ${error.message}`, values: { reason } };
-  return { status: "success", message: "Thanks. Your report was sent to the PopSwap team." };
+  return { status: "success", message: "Thanks. Your report was sent to the Tradity team." };
 }
 
 /** Block or unblock someone. Blocked people can't send you offers or messages. */

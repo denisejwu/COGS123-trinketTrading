@@ -128,7 +128,7 @@ export function CreateEventForm({ communityId, slug }: { communityId: string; sl
         name="place"
         optional
         maxLength={120}
-        placeholder="In the PopSwap room"
+        placeholder="In the Tradity room"
         hint="Leave empty for an online event in the app, or add a real place for a meetup."
         error={errors.place}
         defaultValue={state.values?.place}
@@ -142,17 +142,6 @@ export function CreateEventForm({ communityId, slug }: { communityId: string; sl
         placeholder="What should people know or bring?"
         error={errors.description}
         defaultValue={state.values?.description}
-      />
-
-      <TextField
-        label="Mini activity"
-        name="mini_activity"
-        optional
-        maxLength={300}
-        placeholder="e.g. Trade Bingo, Guess the Pull, Leave a note"
-        hint="A small game or challenge to get people talking."
-        error={errors.mini_activity}
-        defaultValue={state.values?.mini_activity}
       />
 
       <SubmitButton pendingText="Creating…" disabled={!startsAtIso}>

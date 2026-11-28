@@ -73,10 +73,19 @@ function Side({
 }
 
 /**
- * "Recent swaps": trades that already happened, so newcomers can see how
- * trading works (who swapped what, and how they rated it).
+ * Trades that already happened (who swapped what, and how they rated it).
+ * Shown while you make an offer, so you can see what people gave for
+ * items like the one you want.
  */
-export function RecentSwaps({ swaps, title = "Recent swaps" }: { swaps: RecentSwap[]; title?: string }) {
+export function RecentSwaps({
+  swaps,
+  title = "Recent swaps",
+  hint = "Trades that already happened. Tap an item to see its journey.",
+}: {
+  swaps: RecentSwap[];
+  title?: string;
+  hint?: string;
+}) {
   if (swaps.length === 0) return null;
   return (
     <section aria-labelledby="recent-swaps" className="space-y-3">
@@ -85,7 +94,7 @@ export function RecentSwaps({ swaps, title = "Recent swaps" }: { swaps: RecentSw
           <ArrowLeftRight aria-hidden="true" size={20} className="text-accent" />
           {title}
         </h2>
-        <p className="text-sm text-muted">Trades that already happened. Tap an item to see its journey.</p>
+        <p className="text-sm text-muted">{hint}</p>
       </div>
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {swaps.map((swap) => (

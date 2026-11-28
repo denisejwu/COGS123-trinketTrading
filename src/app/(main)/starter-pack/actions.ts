@@ -13,6 +13,8 @@ export type PackResult = {
   /** "new" or "experienced" (about 1 in 3 people start experienced). */
   level?: string;
   tradesCompleted?: number;
+  /** A few pictures from your collecting goal's series. */
+  goalImages?: string[];
   /** The welcome offer a practice trader sent you, if any. */
   welcome?: { offerId: string; from: string; avatar: string | null } | null;
 };
@@ -44,10 +46,16 @@ export async function openStarterPack(communityId: string): Promise<PackResult> 
   ]);
   const sender = welcome?.sender as unknown as { display_name: string; avatar_path: string | null } | null;
 
+  const goal = data?.find((l) => l.looking_for)?.looking_for;
+  const { data: goalItems } = goal
+    ? await supabase.from("catalog_items").select("image_path").eq("series", goal).order("rarity").limit(4)
+    : { data: [] };
+
   const byId = new Map((data ?? []).map((l) => [l.id, l]));
   return {
     level: profile?.trader_level ?? "new",
     tradesCompleted: profile?.trades_completed ?? 0,
+    goalImages: (goalItems ?? []).map((i) => i.image_path),
     welcome: welcome && sender ? { offerId: welcome.id, from: sender.display_name, avatar: sender.avatar_path } : null,
     items: ids.flatMap((id) => {
       const l = byId.get(id);

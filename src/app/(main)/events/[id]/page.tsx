@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CalendarDays, Crown, Gift, MapPin, Sparkles, Users } from "lucide-react";
+import { CalendarDays, Crown, Gift, MapPin, Users } from "lucide-react";
 import { Avatar } from "@/components/Avatar";
 import { LocalTime } from "@/components/LocalTime";
 import { AddEntryForm } from "@/components/events/AddEntryForm";
 import { EventLive } from "@/components/events/EventLive";
+import { TradeQuest } from "@/components/events/TradeQuest";
 import { VoteButton } from "@/components/events/VoteButton";
 import { ListingCard } from "@/components/listings/ListingCard";
 import { ListingTile } from "@/components/listings/ListingTile";
@@ -14,7 +15,7 @@ import { ActionButton } from "@/components/ui/ActionButton";
 import { Notice } from "@/components/ui/Notice";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { buttonClasses } from "@/components/ui/button";
-import { requireUserId } from "@/lib/auth";
+import { requireProfile } from "@/lib/auth";
 import { EVENT_STATUS_LABEL, EVENT_TYPES } from "@/lib/event-types";
 import { getEvent, type EventDetail } from "@/lib/events";
 import { UUID_PATTERN } from "@/lib/listings";
@@ -32,10 +33,12 @@ export async function generateMetadata({ params }: PageProps<"/events/[id]">): P
   return { title: data?.title ?? "Event" };
 }
 
-export default async function EventPage({ params }: PageProps<"/events/[id]">) {
+export default async function EventPage({ params, searchParams }: PageProps<"/events/[id]">) {
   const { id } = await params;
+  const { quest } = await searchParams;
   if (!UUID_PATTERN.test(id)) notFound();
-  const myId = await requireUserId();
+  const me = await requireProfile();
+  const myId = me.id;
   const event = await getEvent(id, myId);
   if (!event) notFound();
 
@@ -82,7 +85,7 @@ export default async function EventPage({ params }: PageProps<"/events/[id]">) {
                 <MapPin aria-hidden="true" size={16} />
                 {event.place}
               </span>
-              <span>Hosted by {event.host ? event.host.display_name : "the community"}</span>
+              <span>{event.host ? `Hosted by ${event.host.display_name}` : "No host yet"}</span>
             </p>
           </div>
         </div>
@@ -130,28 +133,44 @@ export default async function EventPage({ params }: PageProps<"/events/[id]">) {
         )}
       </header>
 
-      {/* ---------- How it works ---------- */}
-      <section aria-labelledby="how-heading" className="grid gap-4 rounded-3xl border border-line bg-card p-5 md:grid-cols-2">
-        <div>
-          <h2 id="how-heading" className="text-lg font-extrabold">
-            How it works
-          </h2>
-          <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm">
-            {meta.steps.map((step) => (
-              <li key={step}>{step}</li>
-            ))}
-          </ol>
-        </div>
-        {event.miniActivity && (
-          <div className="rounded-2xl p-4" style={{ background: meta.color.bg }}>
-            <p className="flex items-center gap-1.5 text-sm font-extrabold" style={{ color: meta.color.fg }}>
-              <Sparkles aria-hidden="true" size={16} />
-              Mini activity
-            </p>
-            <p className="mt-1 text-sm text-navy">{event.miniActivity}</p>
-          </div>
-        )}
+      {/* ---------- How it works: 3 big steps ---------- */}
+      <section aria-labelledby="how-heading" className="space-y-3">
+        <h2 id="how-heading" className="text-lg font-extrabold">
+          How it works
+        </h2>
+        <p className="text-sm font-bold" style={{ color: meta.color.fg }}>
+          {event.status === "upcoming"
+            ? event.host
+              ? `Starts when ${event.host.display_name} taps Start. You can already do step 1.`
+              : "Starts when the host taps Start. You can already do step 1."
+            : event.status === "live"
+              ? "It's on! Start with step 1."
+              : "This event has ended."}
+        </p>
+        <ol className="grid gap-3 sm:grid-cols-3">
+          {meta.steps.map((step, index) => (
+            <li key={step} className="flex gap-3 rounded-3xl p-4" style={{ background: meta.color.bg }}>
+              <span
+                aria-hidden="true"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-lg font-extrabold text-white"
+                style={{ background: meta.color.fg }}
+              >
+                {index + 1}
+              </span>
+              <span className="text-sm font-bold text-navy">{step}</span>
+            </li>
+          ))}
+        </ol>
       </section>
+
+      {/* ---------- Trade quest (in-person trading at a live Swap Meet) ---------- */}
+      {event.type === "swap_meet" && event.status === "live" && event.isMember && (
+        <TradeQuest
+          eventId={event.id}
+          me={{ id: me.id, display_name: me.display_name, avatar_path: me.avatar_path, location: me.location }}
+          noneAvailable={quest === "none"}
+        />
+      )}
 
       {/* ---------- Take part ---------- */}
       {event.status !== "ended" &&

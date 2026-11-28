@@ -91,7 +91,7 @@ export default async function CommunityPage({ params, searchParams }: PageProps<
                   </Link>
                 </>
               ) : (
-                "A PopSwap starter community"
+                "A Tradity starter community"
               )}
             </p>
           </div>
@@ -116,17 +116,14 @@ export default async function CommunityPage({ params, searchParams }: PageProps<
         </div>
       </section>
 
-      {sp.welcome === "1" && isMember && (
+      {sp.welcome === "1" && isMember && me.starter_pack_claimed_at && (
         <Notice tone="success">
-          Welcome to {community.name}, {me.display_name}!{" "}
-          {me.starter_pack_claimed_at
-            ? "Check the Events tab and say hi in the room chat."
-            : "Open your starter pack below to get trinkets to trade."}
+          Welcome to {community.name}, {me.display_name}! Check the Events tab and say hi in the room chat.
         </Notice>
       )}
 
       {isMember && !me.starter_pack_claimed_at && (
-        <StarterPackCard communityId={community.id} communityName={community.name} />
+        <StarterPackCard communityId={community.id} communityName={community.name} communitySlug={community.slug} />
       )}
 
       <LiveNowBanner communityId={community.id} />

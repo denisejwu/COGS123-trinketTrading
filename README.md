@@ -1,4 +1,4 @@
-﻿# PopSwap
+﻿# Tradity
 
 A web app where collectors trade trinkets (blind box figures, pins, keychains, trading cards and more) through collector communities.
 

@@ -48,7 +48,7 @@ export function TraderBadge({
           New trader
         </span>
         {showHint && (
-          <span className="text-xs text-muted">Hasn&apos;t completed a trade on PopSwap yet</span>
+          <span className="text-xs text-muted">Hasn&apos;t completed a trade on Tradity yet</span>
         )}
       </span>
     );
@@ -83,7 +83,7 @@ export function TraderBadge({
         <span className="text-xs text-muted">
           {isDemo
             ? "A practice trader: answers instantly, so you can try trading on your own"
-            : `Completed trades on PopSwap${hasRating ? ` · ${ratingCount} ${ratingCount === 1 ? "review" : "reviews"}` : ""}`}
+            : `Completed trades on Tradity${hasRating ? ` · ${ratingCount} ${ratingCount === 1 ? "review" : "reviews"}` : ""}`}
         </span>
       )}
     </span>

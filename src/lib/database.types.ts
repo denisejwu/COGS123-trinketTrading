@@ -350,6 +350,59 @@ export type Database = {
           },
         ];
       };
+      event_quests: {
+        Row: {
+          created_at: string;
+          event_id: string;
+          listing_id: string;
+          target_owner_id: string;
+          user_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          event_id: string;
+          listing_id: string;
+          target_owner_id: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          event_id?: string;
+          listing_id?: string;
+          target_owner_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "event_quests_event_id_fkey";
+            columns: ["event_id"];
+            isOneToOne: false;
+            referencedRelation: "events";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "event_quests_listing_id_fkey";
+            columns: ["listing_id"];
+            isOneToOne: false;
+            referencedRelation: "listings";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "event_quests_target_owner_id_fkey";
+            columns: ["target_owner_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "event_quests_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       event_rsvps: {
         Row: {
           created_at: string;
@@ -432,6 +485,7 @@ export type Database = {
           created_at: string;
           created_by: string | null;
           description: string;
+          host_id: string | null;
           id: string;
           mini_activity: string | null;
           place: string;
@@ -448,6 +502,7 @@ export type Database = {
           created_at?: string;
           created_by?: string | null;
           description?: string;
+          host_id?: string | null;
           id?: string;
           mini_activity?: string | null;
           place?: string;
@@ -464,6 +519,7 @@ export type Database = {
           created_at?: string;
           created_by?: string | null;
           description?: string;
+          host_id?: string | null;
           id?: string;
           mini_activity?: string | null;
           place?: string;
@@ -486,6 +542,13 @@ export type Database = {
           {
             foreignKeyName: "events_created_by_fkey";
             columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "events_host_id_fkey";
+            columns: ["host_id"];
             isOneToOne: false;
             referencedRelation: "profiles";
             referencedColumns: ["id"];
@@ -1472,6 +1535,12 @@ export type Database = {
         };
         Returns: undefined;
       };
+      claim_event_host: {
+        Args: {
+          p_event_id: string;
+        };
+        Returns: undefined;
+      };
       claim_starter_pack: {
         Args: {
           p_community_id: string;
@@ -1561,6 +1630,12 @@ export type Database = {
           p_limit?: number;
         };
         Returns: { my_listing_id: string; their_listing_id: string; match_kind: string }[];
+      };
+      get_trade_quest: {
+        Args: {
+          p_event_id: string;
+        };
+        Returns: string;
       };
       is_blocked_between: {
         Args: {
@@ -1678,6 +1753,13 @@ export type Database = {
           p_message?: string;
         };
         Returns: string;
+      };
+      swaps_like: {
+        Args: {
+          p_listing_id: string;
+          p_limit?: number;
+        };
+        Returns: { trade_id: string; completed_at: string; a_username: string; a_name: string; a_avatar: string; a_item_id: string; a_item_title: string; a_item_image: string; a_items: number; b_username: string; b_name: string; b_avatar: string; b_item_id: string; b_item_title: string; b_item_image: string; b_items: number; stars: number }[];
       };
       toggle_event_vote: {
         Args: {

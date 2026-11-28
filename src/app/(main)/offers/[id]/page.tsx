@@ -89,8 +89,8 @@ export default async function NegotiationPage({ params }: PageProps<"/offers/[id
                 </p>
               </div>
               <div className="grid gap-4 md:grid-cols-2">
-                <ItemColumn title="You give" items={giving} />
-                <ItemColumn title="You get" items={getting} />
+                <ItemColumn tone="mine" title="You give" items={giving} />
+                <ItemColumn tone="theirs" title={`@${other.username} gives`} items={getting} />
               </div>
               <FairnessMeter
                 givePoints={giving.map((i) => i.points)}
@@ -118,7 +118,7 @@ export default async function NegotiationPage({ params }: PageProps<"/offers/[id
                         Proposal {round.roundNo} · {by} · {timeAgo(round.createdAt)}
                       </p>
                       <p className="text-muted">
-                        You give: {gives.join(", ") || "nothing"} · You get: {gets.join(", ") || "nothing"}
+                        You give: {gives.join(", ") || "nothing"} · @{other.username} gives: {gets.join(", ") || "nothing"}
                       </p>
                     </li>
                   );
@@ -143,14 +143,25 @@ export default async function NegotiationPage({ params }: PageProps<"/offers/[id
   );
 }
 
-function ItemColumn({ title, items }: { title: string; items: Negotiation["rounds"][number]["items"] }) {
+function ItemColumn({
+  tone,
+  title,
+  items,
+}: {
+  tone: "mine" | "theirs";
+  title: string;
+  items: Negotiation["rounds"][number]["items"];
+}) {
+  // Blue for your side, warm yellow for theirs (same as the offer builder).
+  const panel = tone === "mine" ? "border-accent bg-accent-soft" : "border-[#f5b301] bg-[#fff8e6]";
+  const heading = tone === "mine" ? "text-accent" : "text-[#8a5a00]";
   return (
-    <div className="space-y-2">
-      <h3 className="text-sm font-extrabold uppercase tracking-wide text-muted">{title}</h3>
+    <div className={`space-y-2 rounded-3xl border-2 p-3 ${panel}`}>
+      <h3 className={`text-sm font-extrabold uppercase tracking-wide ${heading}`}>{title}</h3>
       <ul className="space-y-2">
         {items.map((item) => (
           <li key={item.id}>
-            <Link href={`/listings/${item.id}`} className="block rounded-2xl border border-line p-2 hover:bg-cream">
+            <Link href={`/listings/${item.id}`} className="block rounded-2xl border border-line bg-card p-2 hover:bg-cream">
               <ProposalItemCard item={item} />
             </Link>
           </li>

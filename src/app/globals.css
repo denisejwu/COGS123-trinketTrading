@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
-  PopSwap design tokens. Each one becomes a Tailwind class, e.g.
+  Tradity design tokens. Each one becomes a Tailwind class, e.g.
   --color-navy -> text-navy / bg-navy / border-navy.
 */
 @theme {
@@ -10,7 +10,7 @@
   --color-navy: #1b2541;         /* main text */
   --color-muted: #5b6478;        /* secondary text, hints (passes contrast on cream) */
   --color-line: #e6e2da;         /* borders and dividers */
-  --color-accent: #2f5bd3;       /* PopSwap blue */
+  --color-accent: #2f5bd3;       /* Tradity blue */
   --color-accent-dark: #2448ad;  /* hover/pressed blue */
   --color-accent-soft: #e8eefb;  /* light blue backgrounds */
   --color-danger: #b42318;

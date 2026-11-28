@@ -63,7 +63,7 @@ function nextAction(s: NextSteps): Action {
   if (!s.joined_event && s.live_event_id) {
     return {
       title: `Join the ${s.live_event_title ?? "live event"}`,
-      body: "It's happening right now in your room. Put an item on the table, vote, or just look around.",
+      body: "It's happening right now in your room. Get your trade quest and go meet people!",
       href: `/events/${s.live_event_id}`,
       button: "Join the event",
     };
@@ -77,7 +77,7 @@ function nextAction(s: NextSteps): Action {
     };
   }
   return {
-    title: "You're a PopSwap pro! 🎉",
+    title: "You're a Tradity pro! 🎉",
     body: "Keep trading: check your Trade matches below, or start an event for your room.",
     href: room,
     button: "Go to your room",

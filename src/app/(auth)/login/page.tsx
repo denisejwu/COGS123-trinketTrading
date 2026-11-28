@@ -19,7 +19,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-extrabold">Welcome to PopSwap</h1>
+        <h1 className="text-2xl font-extrabold">Welcome to Tradity</h1>
         <p className="text-sm text-muted">Type your name to create your trader profile.</p>
       </div>
 
@@ -30,7 +30,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       ) : (
         // Shown when the Supabase settings are missing (e.g. not added in Vercel yet).
         <Notice tone="warning">
-          PopSwap isn&apos;t connected to Supabase yet. Add <code>NEXT_PUBLIC_SUPABASE_URL</code> and{" "}
+          Tradity isn&apos;t connected to Supabase yet. Add <code>NEXT_PUBLIC_SUPABASE_URL</code> and{" "}
           <code>NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY</code> (in <code>.env.local</code> when running locally, or in
           Vercel under Settings → Environment Variables), then restart or redeploy.
         </Notice>

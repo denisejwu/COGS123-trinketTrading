@@ -103,7 +103,7 @@ export function ProfileView({
               {social.sameSchool && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-bold text-success">
                   <GraduationCap aria-hidden="true" size={14} />
-                  Same school as you
+                  Same location as you
                 </span>
               )}
             </div>

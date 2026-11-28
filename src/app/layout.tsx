@@ -2,14 +2,14 @@ import type { Metadata, Viewport } from "next";
 import { Nunito } from "next/font/google";
 import "./globals.css";
 
-// A rounded, friendly font that matches the PopSwap look.
+// A rounded, friendly font that matches the Tradity look.
 const nunito = Nunito({
   variable: "--font-nunito",
   subsets: ["latin"],
 });
 
 export const metadata: Metadata = {
-  title: { default: "PopSwap", template: "%s · PopSwap" },
+  title: { default: "Tradity", template: "%s · Tradity" },
   description:
     "Trade blind boxes, pins, keychains and more with collectors in your communities.",
 };

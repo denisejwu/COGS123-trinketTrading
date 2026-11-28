@@ -25,7 +25,7 @@ export function SettingsView({ profile }: { profile: Profile }) {
           <h2 id="profile-heading" className="text-lg font-extrabold">
             Profile
           </h2>
-          <p className="text-sm text-muted">Everything here is visible to other PopSwap members.</p>
+          <p className="text-sm text-muted">Everything here is visible to other Tradity members.</p>
         </div>
         <ProfileForm profile={profile} />
       </section>

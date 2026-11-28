@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeftRight, MapPin, MessageCircle, Pencil, Search, Trash2 } from "lucide-react";
+import { ArrowLeftRight, MessageCircle, Pencil, Search, Trash2 } from "lucide-react";
 import { Avatar } from "@/components/Avatar";
 import { TraderBadge } from "@/components/TraderBadge";
 import { CommentForm } from "@/components/listings/CommentForm";
@@ -84,7 +84,11 @@ export default async function ListingPage({ params }: PageProps<"/listings/[id]"
       </Link>
 
       <div className="grid gap-8 md:grid-cols-2">
-        <ListingGallery paths={photos} title={listing.title} />
+        <ListingGallery
+          paths={photos}
+          title={listing.title}
+          overlay={<WantButton listingId={listing.id} wanted={iWant} count={wants?.length ?? 0} canWant={!isOwner} />}
+        />
 
         <div className="space-y-5">
           <div className="space-y-2">
@@ -106,12 +110,26 @@ export default async function ListingPage({ params }: PageProps<"/listings/[id]"
               )}
             </div>
             <h1 className="text-2xl font-extrabold md:text-3xl">{listing.title}</h1>
-            <p className="text-sm text-muted">
-              Posted {timeAgo(listing.created_at)} in{" "}
-              <Link href={`/c/${listing.community.slug}`} className="font-bold text-accent hover:underline">
-                {listing.community.name}
+            {/* Who has it (items can change owners in swaps) */}
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
+              <Link href={`/u/${listing.owner.username}`} className="flex items-center gap-1.5 font-bold text-navy hover:underline">
+                <Avatar path={listing.owner.avatar_path} name={listing.owner.display_name} size={24} />@
+                {listing.owner.username}
               </Link>
-            </p>
+              <span>
+                posted {timeAgo(listing.created_at)} in{" "}
+                <Link href={`/c/${listing.community.slug}`} className="font-bold text-accent hover:underline">
+                  {listing.community.name}
+                </Link>
+              </span>
+            </div>
+            <TraderBadge
+              tradesCompleted={listing.owner.trades_completed}
+              ratingAvg={listing.owner.rating_avg}
+              ratingCount={listing.owner.rating_count}
+              isDemo={listing.owner.is_demo}
+              level={listing.owner.trader_level}
+            />
           </div>
 
           {listing.looking_for && (
@@ -143,15 +161,10 @@ export default async function ListingPage({ params }: PageProps<"/listings/[id]"
               Continue your negotiation
             </Link>
           ) : canOffer ? (
-            <div className="space-y-1">
-              <Link href={`/listings/${listing.id}/offer`} className={buttonClasses("primary", "w-full sm:w-auto")}>
-                <ArrowLeftRight aria-hidden="true" size={18} />
-                Make an offer
-              </Link>
-              <p className="text-xs text-muted">
-                Pick items to offer, then chat and counter until you both agree.
-              </p>
-            </div>
+            <Link href={`/listings/${listing.id}/offer`} className={buttonClasses("primary", "w-full sm:w-auto")}>
+              <ArrowLeftRight aria-hidden="true" size={18} />
+              Make an offer
+            </Link>
           ) : !listing.for_trade ? (
             <Notice tone="info">Showcase only. {listing.owner.display_name} is showing this off, not trading it.</Notice>
           ) : listing.status === "pending" ? (
@@ -159,13 +172,6 @@ export default async function ListingPage({ params }: PageProps<"/listings/[id]"
           ) : (
             <Notice tone="success">This item has already been traded.</Notice>
           )}
-
-          <WantButton
-            listingId={listing.id}
-            wanted={iWant}
-            count={wants?.length ?? 0}
-            canWant={!isOwner}
-          />
 
           <RarityVotes
             listingId={listing.id}
@@ -191,33 +197,6 @@ export default async function ListingPage({ params }: PageProps<"/listings/[id]"
               )}
             </dl>
           )}
-
-          {/* ---------- Owner (items can change owners in swaps) ---------- */}
-          <div className="rounded-2xl border border-line bg-card p-4">
-            <p className="text-xs font-bold uppercase tracking-wide text-muted">Owned by</p>
-            <Link href={`/u/${listing.owner.username}`} className="mt-2 flex items-center gap-3 hover:underline">
-              <Avatar path={listing.owner.avatar_path} name={listing.owner.display_name} size={44} />
-              <span>
-                <span className="block font-extrabold">{listing.owner.display_name}</span>
-                <span className="block text-sm text-muted">@{listing.owner.username}</span>
-              </span>
-            </Link>
-            <div className="mt-2 flex flex-wrap items-center gap-3">
-              <TraderBadge
-                tradesCompleted={listing.owner.trades_completed}
-                ratingAvg={listing.owner.rating_avg}
-                ratingCount={listing.owner.rating_count}
-              isDemo={listing.owner.is_demo}
-              level={listing.owner.trader_level}
-              />
-              {listing.owner.location && (
-                <span className="flex items-center gap-1 text-xs text-muted">
-                  <MapPin aria-hidden="true" size={14} />
-                  {listing.owner.location}
-                </span>
-              )}
-            </div>
-          </div>
 
           {!isOwner && <MessageButton otherId={listing.owner.id} label={`Message ${listing.owner.display_name}`} />}
 

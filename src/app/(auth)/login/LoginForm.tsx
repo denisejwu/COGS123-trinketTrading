@@ -49,7 +49,7 @@ export function LoginForm({ next }: { next: string }) {
         optional
         maxLength={80}
         placeholder="e.g. UC San Diego"
-        hint="Shows “Same school as you” on profiles and powers the Nearby filter."
+        hint="Shows “Same location as you” on profiles and helps you find people nearby."
         value={school}
         onChange={(e) => setSchool(e.target.value)}
       />

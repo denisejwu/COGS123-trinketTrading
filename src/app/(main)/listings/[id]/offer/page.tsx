@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ProposalBuilder } from "@/components/trades/ProposalBuilder";
+import { RecentSwaps, type RecentSwap } from "@/components/trades/RecentSwaps";
 import { Notice } from "@/components/ui/Notice";
 import { requireUserId } from "@/lib/auth";
 import { UUID_PATTERN } from "@/lib/listings";
@@ -19,7 +20,7 @@ export default async function MakeOfferPage({ params, searchParams }: PageProps<
   const supabase = await createClient();
   const { data: listing } = await supabase
     .from("listings")
-    .select("id, title, status, for_trade, owner_id, owner:profiles!listings_owner_id_fkey ( display_name )")
+    .select("id, title, status, for_trade, owner_id, owner:profiles!listings_owner_id_fkey ( display_name, username )")
     .eq("id", id)
     .maybeSingle();
   if (!listing) notFound();
@@ -49,7 +50,12 @@ export default async function MakeOfferPage({ params, searchParams }: PageProps<
     );
   }
 
-  const [myItems, theirItems] = await Promise.all([getTradeableItems(myId), getTradeableItems(listing.owner_id)]);
+  const [myItems, theirItems, { data: similar }] = await Promise.all([
+    getTradeableItems(myId),
+    getTradeableItems(listing.owner_id),
+    // What people traded for this item (or the same series) before.
+    supabase.rpc("swaps_like", { p_listing_id: id, p_limit: 3 }),
+  ]);
   const preselectMine = typeof give === "string" && myItems.some((i) => i.id === give) ? [give] : [];
 
   return (
@@ -69,9 +75,16 @@ export default async function MakeOfferPage({ params, searchParams }: PageProps<
         mode="start"
         targetListingId={id}
         otherName={ownerName}
+        otherUsername={listing.owner.username}
         myItems={myItems}
         theirItems={theirItems}
         initialSelected={[id, ...preselectMine]}
+      />
+
+      <RecentSwaps
+        swaps={(similar ?? []) as RecentSwap[]}
+        title="What others traded for items like this"
+        hint="Finished swaps that included this item or one from the same series."
       />
     </div>
   );

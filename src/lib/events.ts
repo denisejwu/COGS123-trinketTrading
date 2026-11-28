@@ -49,7 +49,9 @@ export async function getEvent(eventId: string, myId: string) {
   const { data: event } = await supabase
     .from("events")
     .select(
-      "*, community:communities ( id, slug, name ), host:profiles!events_created_by_fkey ( username, display_name )",
+      `*, community:communities ( id, slug, name ),
+       creator:profiles!events_created_by_fkey ( username, display_name ),
+       hoster:profiles!events_host_id_fkey ( username, display_name )`,
     )
     .eq("id", eventId)
     .maybeSingle();
@@ -95,11 +97,13 @@ export async function getEvent(eventId: string, myId: string) {
     theme: event.theme,
     startsAt: event.starts_at,
     place: event.place,
-    miniActivity: event.mini_activity,
     status: event.status as EventStatus,
     revealedAt: event.revealed_at,
     community,
-    host: (event.host as unknown as { username: string; display_name: string } | null) ?? null,
+    // The host is whoever claimed it, or else the person who created it.
+    host:
+      ((event.hoster ?? event.creator) as unknown as { username: string; display_name: string } | null) ?? null,
+    /** Only the host sees the host controls. */
     canHost: Boolean(canHost),
     /** Only the person who created the event can delete it. */
     isCreator: event.created_by === myId,

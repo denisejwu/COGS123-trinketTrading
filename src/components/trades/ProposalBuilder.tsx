@@ -22,6 +22,7 @@ export function ProposalBuilder({
   offerId,
   targetListingId,
   otherName,
+  otherUsername,
   myItems,
   theirItems,
   initialSelected,
@@ -32,6 +33,8 @@ export function ProposalBuilder({
   /** For a first offer: the listing you're offering on (always included). */
   targetListingId?: string;
   otherName: string;
+  /** Shown as "@username gives" over their side. */
+  otherUsername: string;
   myItems: ProposalItem[];
   theirItems: ProposalItem[];
   initialSelected: string[];
@@ -65,6 +68,7 @@ export function ProposalBuilder({
 
       <div className="grid gap-6 lg:grid-cols-2">
         <ItemPicker
+          tone="mine"
           title="You give"
           hint="Pick one or more of your items that are up for trade."
           items={myItems}
@@ -81,7 +85,8 @@ export function ProposalBuilder({
           }
         />
         <ItemPicker
-          title="You get"
+          tone="theirs"
+          title={`@${otherUsername} gives`}
           hint={`${otherName}'s items. Add more to balance the trade.`}
           items={theirItems}
           selected={selected}
@@ -121,7 +126,14 @@ export function ProposalBuilder({
   );
 }
 
+/** Each side gets its own colour so it's obvious which is which. */
+const TONES = {
+  mine: { panel: "border-accent bg-accent-soft", picked: "border-accent ring-2 ring-accent", title: "text-accent" },
+  theirs: { panel: "border-[#f5b301] bg-[#fff8e6]", picked: "border-[#f5b301] ring-2 ring-[#f5b301]", title: "text-[#8a5a00]" },
+} as const;
+
 function ItemPicker({
+  tone,
   title,
   hint,
   items,
@@ -130,6 +142,7 @@ function ItemPicker({
   lockedId,
   empty,
 }: {
+  tone: keyof typeof TONES;
   title: string;
   hint: string;
   items: ProposalItem[];
@@ -139,12 +152,13 @@ function ItemPicker({
   empty: React.ReactNode;
 }) {
   const count = items.filter((i) => selected.has(i.id)).length;
+  const look = TONES[tone];
   return (
-    <fieldset className="space-y-2">
-      <legend className="text-lg font-extrabold">
+    <fieldset className={`space-y-2 rounded-3xl border-2 p-4 ${look.panel}`}>
+      <legend className={`rounded-full bg-card px-3 py-1 text-lg font-extrabold shadow-sm ${look.title}`}>
         {title} <span className="text-sm font-bold text-muted">({count} selected)</span>
       </legend>
-      <p className="text-sm text-muted">{hint}</p>
+      <p className="text-sm text-navy/80">{hint}</p>
       {items.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-line p-4 text-sm text-muted">{empty}</p>
       ) : (
@@ -155,7 +169,7 @@ function ItemPicker({
               <li key={item.id}>
                 <label
                   className={`flex cursor-pointer items-center gap-3 rounded-2xl border bg-card p-3 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent ${
-                    selected.has(item.id) ? "border-accent bg-accent-soft/50" : "border-line"
+                    selected.has(item.id) ? look.picked : "border-line"
                   } ${locked ? "cursor-default" : ""}`}
                 >
                   <input

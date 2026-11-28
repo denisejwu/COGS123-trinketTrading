@@ -1,6 +1,6 @@
 import { ArrowLeftRight } from "lucide-react";
 
-/** The PopSwap wordmark. */
+/** The Tradity wordmark. */
 export function Logo({ size = "md" }: { size?: "md" | "lg" }) {
   const big = size === "lg";
   return (
@@ -13,7 +13,7 @@ export function Logo({ size = "md" }: { size?: "md" | "lg" }) {
       >
         <ArrowLeftRight size={big ? 22 : 18} strokeWidth={2.5} />
       </span>
-      <span className={big ? "text-2xl" : "text-lg"}>PopSwap</span>
+      <span className={big ? "text-2xl" : "text-lg"}>Tradity</span>
     </span>
   );
 }

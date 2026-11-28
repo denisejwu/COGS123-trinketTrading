@@ -40,6 +40,7 @@ export default async function CounterOfferPage({ params }: PageProps<"/offers/[i
         mode="counter"
         offerId={id}
         otherName={negotiation.other.display_name}
+        otherUsername={negotiation.other.username}
         myItems={myItems}
         theirItems={theirItems}
         initialSelected={current}

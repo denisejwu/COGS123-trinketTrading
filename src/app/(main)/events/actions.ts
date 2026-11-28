@@ -26,7 +26,6 @@ export async function createEvent(_prev: FormState, formData: FormData): Promise
     theme: formText(formData, "theme"),
     starts_at: formText(formData, "starts_at"),
     place: formText(formData, "place"),
-    mini_activity: formText(formData, "mini_activity"),
   };
 
   const fieldErrors: Record<string, string> = {};
@@ -36,7 +35,6 @@ export async function createEvent(_prev: FormState, formData: FormData): Promise
   if (values.theme.length > 80) fieldErrors.theme = "Keep it under 80 characters.";
   if (Number.isNaN(Date.parse(values.starts_at))) fieldErrors.starts_at = "Pick a date and time.";
   if (values.place.length > 120) fieldErrors.place = "Keep it under 120 characters.";
-  if (values.mini_activity.length > 300) fieldErrors.mini_activity = "Keep it under 300 characters.";
   if (!UUID_PATTERN.test(values.community_id)) fieldErrors.type = "Something went wrong. Reload the page.";
   if (Object.keys(fieldErrors).length) {
     return { status: "error", message: "Please fix the highlighted fields.", fieldErrors, values };
@@ -53,8 +51,7 @@ export async function createEvent(_prev: FormState, formData: FormData): Promise
       description: values.description,
       theme: values.theme || null,
       starts_at: new Date(values.starts_at).toISOString(),
-      place: values.place || "In the PopSwap room",
-      mini_activity: values.mini_activity || null,
+      place: values.place || "In the Tradity room",
     })
     .select("id")
     .single();
@@ -167,4 +164,28 @@ export async function deleteEvent(_prev: FormState, formData: FormData): Promise
 
   revalidatePath(`/c/${slug}`);
   redirect(`/c/${slug}?tab=events`);
+}
+
+/**
+ * Hand out your trade quest for a live Swap Meet: one item to get from a
+ * real person in the room (see get_trade_quest in 0010).
+ */
+export async function getTradeQuest(formData: FormData) {
+  await requireUserId();
+  const eventId = formText(formData, "event_id");
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("get_trade_quest", { p_event_id: eventId });
+  revalidatePath(`/events/${eventId}`);
+  // Nobody else has an item yet: say so on the page.
+  redirect(data ? `/events/${eventId}` : `/events/${eventId}?quest=none`);
+}
+
+/** Become the host of an event that has no host yet (from the QR screen). */
+export async function claimEventHost(formData: FormData) {
+  await requireUserId();
+  const eventId = formText(formData, "event_id");
+  const supabase = await createClient();
+  await supabase.rpc("claim_event_host", { p_event_id: eventId });
+  revalidatePath(`/events/${eventId}`);
+  revalidatePath(`/c/${formText(formData, "slug")}/present`);
 }

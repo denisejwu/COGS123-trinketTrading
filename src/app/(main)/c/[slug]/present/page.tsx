@@ -3,10 +3,15 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import QRCode from "qrcode";
-import { Users } from "lucide-react";
+import { CalendarDays, Crown, Users } from "lucide-react";
 import { Avatar } from "@/components/Avatar";
 import { CopyLinkButton } from "@/components/CopyLinkButton";
 import { RoomLive } from "@/components/communities/RoomLive";
+import { SubmitButton } from "@/components/ui/SubmitButton";
+import { buttonClasses } from "@/components/ui/button";
+import { EVENT_STATUS_LABEL } from "@/lib/event-types";
+import { sortEvents } from "@/lib/events";
+import { claimEventHost } from "../../../events/actions";
 import { requireUserId } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
@@ -15,16 +20,18 @@ export const metadata: Metadata = { title: "Room QR code" };
 /**
  * The host screen: put this on a projector. People scan the QR code,
  * type their name and they're in. The counter and names update live.
+ * The person running it can also claim the room's events here, which
+ * makes them the host (only hosts see the start / end buttons).
  */
 export default async function PresentRoomPage({ params }: PageProps<"/c/[slug]/present">) {
   const { slug } = await params;
-  await requireUserId();
+  const myId = await requireUserId();
   const supabase = await createClient();
 
   const { data: community } = await supabase.from("communities").select("id, slug, name").eq("slug", slug).maybeSingle();
   if (!community) notFound();
 
-  const [{ count }, { data: recent }] = await Promise.all([
+  const [{ count }, { data: recent }, { data: eventRows }] = await Promise.all([
     supabase.from("community_members").select("user_id", { count: "exact", head: true }).eq("community_id", community.id),
     supabase
       .from("community_members")
@@ -32,7 +39,18 @@ export default async function PresentRoomPage({ params }: PageProps<"/c/[slug]/p
       .eq("community_id", community.id)
       .order("joined_at", { ascending: false })
       .limit(24),
+    supabase
+      .from("events")
+      .select(
+        `id, title, status, starts_at, host_id, created_by,
+         hoster:profiles!events_host_id_fkey ( display_name ),
+         creator:profiles!events_created_by_fkey ( display_name )`,
+      )
+      .eq("community_id", community.id)
+      .neq("status", "ended")
+      .limit(20),
   ]);
+  const events = sortEvents(eventRows ?? []);
 
   // Build the join link from the address this page was opened on, so it
   // works the same on localhost and on Vercel.
@@ -94,6 +112,49 @@ export default async function PresentRoomPage({ params }: PageProps<"/c/[slug]/p
           </ul>
         </section>
       </div>
+
+      {events.length > 0 && (
+        <section aria-labelledby="host-heading" className="space-y-3 rounded-3xl border border-line bg-card p-6">
+          <div>
+            <h2 id="host-heading" className="flex items-center gap-2 text-xl font-extrabold">
+              <CalendarDays aria-hidden="true" size={22} className="text-accent" />
+              Events in this room
+            </h2>
+            <p className="text-sm text-muted">
+              Running the session? Host an event to get its Start / End buttons. Only the host sees them.
+            </p>
+          </div>
+          <ul className="divide-y divide-line">
+            {events.map((event) => {
+              const hostId = event.host_id ?? event.created_by;
+              const hostName = (event.hoster ?? event.creator)?.display_name;
+              const status = EVENT_STATUS_LABEL[event.status];
+              return (
+                <li key={event.id} className="flex flex-wrap items-center gap-3 py-3">
+                  <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${status.className}`}>{status.label}</span>
+                  <span className="min-w-0 flex-1 font-bold">{event.title}</span>
+                  {hostId === myId ? (
+                    <Link href={`/events/${event.id}`} className={buttonClasses("primary")}>
+                      <Crown aria-hidden="true" size={16} />
+                      You host this: open
+                    </Link>
+                  ) : hostId ? (
+                    <span className="text-sm text-muted">Hosted by {hostName ?? "someone"}</span>
+                  ) : (
+                    <form action={claimEventHost}>
+                      <input type="hidden" name="event_id" value={event.id} />
+                      <input type="hidden" name="slug" value={community.slug} />
+                      <SubmitButton variant="secondary" pendingText="…">
+                        Host this
+                      </SubmitButton>
+                    </form>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

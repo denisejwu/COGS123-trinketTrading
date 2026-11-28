@@ -58,7 +58,7 @@ export function AppNav({ username, displayName, avatarPath, unreadChats, userId,
       {/* ---------- Top bar ---------- */}
       <header className="sticky top-0 z-30 border-b border-line bg-cream/90 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-5xl items-center gap-4 px-4">
-          <Link href="/" aria-label="PopSwap home">
+          <Link href="/" aria-label="Tradity home">
             <Logo />
           </Link>
 
