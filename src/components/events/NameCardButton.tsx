@@ -30,7 +30,7 @@ export function NameCardButton({
           role="dialog"
           aria-modal="true"
           aria-label={`Name card: ${name}`}
-          className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-accent p-6 text-center text-white"
+          className="fixed inset-0 z-[60] !m-0 flex flex-col items-center justify-center gap-6 bg-accent p-6 text-center text-white"
           onClick={() => setOpen(false)}
         >
           <span className="rounded-full bg-white p-2">

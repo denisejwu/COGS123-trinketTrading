@@ -49,7 +49,7 @@ export function WantButton({
         aria-pressed={wanted}
         aria-label={`${wanted ? "You want this" : "I want this"}${countLabel ? ` (${countLabel})` : ""}`}
         title={wanted ? "You want this. Tap to undo." : "I want this"}
-        className={`!gap-1 !border-0 !px-3 !py-2 shadow-md ${wanted ? "!bg-[#fdecef] text-[#a1264a]" : "!bg-card/95 text-[#a1264a]"}`}
+        className={`!gap-1 !border-0 !px-3 !py-2 !text-[#a1264a] shadow-md ${wanted ? "!bg-[#fdecef]" : "!bg-card/95"}`}
       >
         <Heart aria-hidden="true" size={22} className={wanted ? "fill-current" : ""} />
         {badge}

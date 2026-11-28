@@ -90,12 +90,14 @@ export function StarterPackCard({
     );
   }
 
+  // !m-0: the page puts gaps between its sections, which would shrink a
+  // fixed full-screen box, so we switch that margin off.
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="pack-heading"
-      className="fixed inset-0 z-50 overflow-y-auto bg-gradient-to-b from-accent to-navy text-white"
+      className="fixed inset-0 z-[60] !m-0 overflow-y-auto bg-gradient-to-b from-accent to-navy text-white"
     >
       <div className="mx-auto flex min-h-full max-w-2xl flex-col items-center justify-center gap-6 px-5 py-10 text-center">
         {step === "box" && (
