@@ -34,6 +34,10 @@ export function NotificationBell({
     bellTipVisible,
     () => false,
   );
+  // Once you've opened an offer or your notifications, the tip has done its job.
+  useEffect(() => {
+    if (pathname.startsWith("/offers/") || pathname === "/notifications") hideBellTip();
+  }, [pathname]);
 
   useEffect(() => {
     const supabase = createClient();
