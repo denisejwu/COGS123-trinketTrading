@@ -25,7 +25,7 @@ export function isCondition(value: unknown): value is ListingCondition {
  * tell Supabase which relationship to follow.
  */
 export const LISTING_CARD_SELECT = `
-  id, title, description, condition, rarity, status, for_trade, looking_for, created_at,
+  id, title, description, condition, rarity, status, for_trade, is_private, looking_for, created_at,
   listing_images ( path, position ),
   listing_wants ( count ),
   owner:profiles!listings_owner_id_fkey (
@@ -48,6 +48,8 @@ export type ListingCardData = {
   rarity: ListingRarity;
   status: "available" | "pending" | "traded";
   for_trade: boolean;
+  /** Only the owner can see it (items land here after a swap). */
+  is_private?: boolean;
   looking_for: string | null;
   created_at: string;
   listing_images: { path: string; position: number }[];

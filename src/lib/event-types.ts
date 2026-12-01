@@ -6,8 +6,8 @@ export type EventStatus = Enums<"event_status">;
 
 /**
  * Everything the app needs to know about each kind of community event:
- * its name, icon, a one-line pitch, the steps ("how it works"), and what
- * the "add" button says.
+ * its name, icon, a one-line pitch, its 3 steps (shown as a timeline on the
+ * event page), and what the "add" button says.
  */
 export const EVENT_TYPES: Record<
   EventType,
@@ -15,7 +15,10 @@ export const EVENT_TYPES: Record<
     label: string;
     icon: LucideIcon;
     tagline: string;
+    /** One sentence per step (shown above that step's section). */
     steps: string[];
+    /** Short labels for the 3 points on the event's timeline. */
+    stepLabels: [string, string, string];
     addLabel: string;
     defaultTitle: string;
     usesTheme: boolean;
@@ -31,6 +34,7 @@ export const EVENT_TYPES: Record<
       "Get your trade quest: one item to hunt for, owned by someone in the room.",
       "Find them, say hi (“Are you Maya?”) and trade face to face.",
     ],
+    stepLabels: ["Bring an item", "Get your quest", "Meet & trade"],
     addLabel: "Bring an item",
     defaultTitle: "Swap Meet",
     usesTheme: false,
@@ -45,6 +49,7 @@ export const EVENT_TYPES: Record<
       "Wait for the host to tap “Shuffle & reveal”.",
       "See what you got! Nobody gets their own item back.",
     ],
+    stepLabels: ["Add an item", "Shuffle", "See what you got"],
     addLabel: "Put an item in the pool",
     defaultTitle: "Mystery Swap",
     usesTheme: false,
@@ -59,6 +64,7 @@ export const EVENT_TYPES: Record<
       "Post a photo of what you pulled.",
       "Heart your favourite pulls.",
     ],
+    stepLabels: ["Open a box", "Post your pull", "Heart pulls"],
     addLabel: "Post your pull",
     defaultTitle: "Unboxing Party",
     usesTheme: false,
@@ -73,6 +79,7 @@ export const EVENT_TYPES: Record<
       "Vote for your favourite. Everyone gets one vote.",
       "When the host ends it, the most votes wins the crown.",
     ],
+    stepLabels: ["Enter an item", "Vote", "Winner"],
     addLabel: "Enter an item",
     defaultTitle: "Showcase Contest",
     usesTheme: true,
@@ -87,6 +94,7 @@ export const EVENT_TYPES: Record<
       "Put your items that fit the theme on the shelf.",
       "Browse the shelf and make offers.",
     ],
+    stepLabels: ["Check the theme", "Add to the shelf", "Make offers"],
     addLabel: "Add to the shelf",
     defaultTitle: "Themed Trading Day",
     usesTheme: true,

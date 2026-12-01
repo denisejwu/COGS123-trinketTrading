@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { ArrowLeftRight, Ban, Eye, GraduationCap, MapPin, Package, Star, UserCheck, UserPlus, Users } from "lucide-react";
+import { ArrowLeftRight, Ban, Eye, GraduationCap, Lock, MapPin, Package, Star, UserCheck, UserPlus, Users } from "lucide-react";
 import { Avatar } from "@/components/Avatar";
 import { Stars } from "@/components/Stars";
 import { TraderBadge } from "@/components/TraderBadge";
 import { ListingTile } from "@/components/listings/ListingTile";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { LinkTabs } from "@/components/ui/LinkTabs";
+import { VisibilityButtons } from "@/components/listings/VisibilityButtons";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { buttonClasses } from "@/components/ui/button";
 import { timeAgo } from "@/lib/format";
@@ -18,16 +19,19 @@ import { ReportForm } from "@/components/safety/ReportForm";
 import { toggleBlock } from "@/app/(main)/safety/actions";
 import { toggleFriend } from "./actions";
 
-// The three profile tabs, with a short explanation shown under each.
+// The profile tabs, with a short explanation shown under each.
+// "Private" only appears on your own profile.
 export const PROFILE_TABS = {
   "for-trade": { label: "For trade", hint: "Items they're open to swapping." },
   showcase: { label: "Showcase", hint: "Items they're showing off, not trading." },
+  private: { label: "Private", hint: "Only you can see these. Items you get in swaps land here first." },
   reviews: { label: "Reviews", hint: "What other traders said after a swap." },
 } as const;
 export type ProfileTab = keyof typeof PROFILE_TABS;
 
 /** Turns the ?tab= value from the URL into a valid tab (default: For trade). */
-export function parseProfileTab(tab: unknown): ProfileTab {
+export function parseProfileTab(tab: unknown, isMe: boolean): ProfileTab {
+  if (tab === "private" && !isMe) return "for-trade";
   return typeof tab === "string" && tab in PROFILE_TABS ? (tab as ProfileTab) : "for-trade";
 }
 
@@ -51,6 +55,7 @@ export function ProfileView({
   basePath,
   forTrade,
   showcase,
+  privateItems,
   reviews,
   social,
   blocked,
@@ -62,6 +67,8 @@ export function ProfileView({
   basePath: string;
   forTrade: ListingCardData[];
   showcase: ListingCardData[];
+  /** Your own private items (empty on other people's profiles). */
+  privateItems: ListingCardData[];
   reviews: ProfileReview[];
   social: SocialContext;
   /** Have I blocked this person? */
@@ -70,6 +77,7 @@ export function ProfileView({
   const counts: Record<ProfileTab, number> = {
     "for-trade": forTrade.length,
     showcase: showcase.length,
+    private: privateItems.length,
     reviews: reviews.length,
   };
 
@@ -196,7 +204,7 @@ export function ProfileView({
           <LinkTabs
             label="Profile sections"
             active={activeTab}
-            tabs={(Object.keys(PROFILE_TABS) as ProfileTab[]).map((key) => ({
+            tabs={(Object.keys(PROFILE_TABS) as ProfileTab[]).filter((key) => key !== "private" || isMe).map((key) => ({
               key,
               label: PROFILE_TABS[key].label,
               href: `${basePath}?tab=${key}`,
@@ -234,12 +242,27 @@ export function ProfileView({
             empty={
               <EmptyState icon={<Eye size={22} />} title="Showcase is empty">
                 {isMe
-                  ? "Items you get in swaps land here. You can also post a listing as “Showcase only”."
+                  ? "Post a listing as “Showcase only”, or move items here from your Private tab."
                   : `${profile.display_name} hasn't added anything to their showcase yet.`}
               </EmptyState>
             }
           />
         )}
+        {activeTab === "private" &&
+          (privateItems.length === 0 ? (
+            <EmptyState icon={<Lock size={22} />} title="Nothing private right now">
+              Items you get in a swap land here first. Then you choose: put them up for trade or show them off.
+            </EmptyState>
+          ) : (
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+              {privateItems.map((listing) => (
+                <li key={listing.id} className="space-y-2">
+                  <ListingTile listing={listing} />
+                  <VisibilityButtons listingId={listing.id} forTrade={listing.for_trade} isPrivate small />
+                </li>
+              ))}
+            </ul>
+          ))}
         {activeTab === "reviews" &&
           (reviews.length === 0 ? (
             <EmptyState icon={<Star size={22} />} title="No reviews yet">

@@ -62,7 +62,7 @@ export async function TradeQuest({
     .filter((h) => h.listing.owner_id === me.id);
 
   return (
-    <section aria-labelledby="quest-heading" className="space-y-4 rounded-3xl border-2 border-accent bg-card p-5">
+    <section aria-labelledby="quest-heading" className="space-y-4">
       <h2 id="quest-heading" className="inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-sm font-extrabold text-white">
         <Target aria-hidden="true" size={16} />
         Your trade quest

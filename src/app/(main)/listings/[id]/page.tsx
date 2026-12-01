@@ -10,6 +10,7 @@ import { ListingGallery } from "@/components/listings/ListingGallery";
 import { ListingStatusChip } from "@/components/listings/ListingStatusChip";
 import { RarityChip } from "@/components/listings/RarityChip";
 import { RarityVotes } from "@/components/listings/RarityVotes";
+import { VisibilityButtons } from "@/components/listings/VisibilityButtons";
 import { WantButton } from "@/components/listings/WantButton";
 import { ItemJourney } from "@/components/listings/ItemJourney";
 import { ReportForm } from "@/components/safety/ReportForm";
@@ -102,7 +103,7 @@ export default async function ListingPage({ params }: PageProps<"/listings/[id]"
                   Virtual trinket
                 </span>
               )}
-              <ListingStatusChip status={listing.status} forTrade={listing.for_trade} />
+              <ListingStatusChip status={listing.status} forTrade={listing.for_trade} isPrivate={listing.is_private} />
               {openOfferCount > 0 && listing.status === "available" && (
                 <span className="rounded-full bg-warning-soft px-2.5 py-1 text-navy">
                   {plural(openOfferCount, "open offer")}
@@ -145,12 +146,15 @@ export default async function ListingPage({ params }: PageProps<"/listings/[id]"
           {/* ---------- Actions ---------- */}
           {isOwner ? (
             listing.status === "available" ? (
-              <div className="flex flex-wrap gap-2">
-                <Link href={`/listings/${listing.id}/edit`} className={buttonClasses("secondary")}>
-                  <Pencil aria-hidden="true" size={18} />
-                  Edit
-                </Link>
-                <DeleteListingButton listingId={listing.id} />
+              <div className="space-y-3">
+                <VisibilityButtons listingId={listing.id} forTrade={listing.for_trade} isPrivate={listing.is_private} />
+                <div className="flex flex-wrap gap-2">
+                  <Link href={`/listings/${listing.id}/edit`} className={buttonClasses("secondary")}>
+                    <Pencil aria-hidden="true" size={18} />
+                    Edit
+                  </Link>
+                  <DeleteListingButton listingId={listing.id} />
+                </div>
               </div>
             ) : (
               <Notice tone="info">This listing is part of a trade, so it can&apos;t be edited right now.</Notice>

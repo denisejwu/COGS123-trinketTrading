@@ -1,0 +1,76 @@
+-- =====================================================================
+-- reset-prototype.sql: a CLEAN SLATE before a prototype session.
+--
+-- Paste into Supabase -> SQL Editor and Run, right before class.
+-- It permanently deletes EVERY real person's account and everything they
+-- made: listings, offers, trades, chats, reviews, events and communities
+-- they created, notifications, reports. Everyone (including HOST) just
+-- signs in again with a name.
+--
+-- It KEEPS: the 6 starter communities, the virtual trinket catalog, the
+-- practice traders with their example trades, and the starter events
+-- (reset to their starting state, with fresh live events).
+--
+-- Safe to run as often as you like. Nothing here can be undone.
+-- =====================================================================
+begin;
+
+-- 1) Events and communities that real people created.
+delete from public.events e
+ using public.profiles p
+ where e.created_by = p.id and not p.is_demo;
+
+delete from public.communities c
+ using public.profiles p
+ where c.created_by = p.id and not p.is_demo;
+
+-- 2) Real people's logins. Deleting a login deletes the profile, and the
+--    profile takes their listings, offers, trades, chats, reviews,
+--    notifications... with it.
+delete from auth.users u
+ where not exists (select 1 from public.profiles p where p.id = u.id and p.is_demo);
+
+-- Any leftover profile that isn't a practice trader.
+delete from public.profiles where not is_demo;
+
+-- 3) Practice traders' items: nothing should be stuck "in a trade".
+update public.listings l
+   set status = 'available', is_private = false
+  from public.profiles p
+ where p.id = l.owner_id and p.is_demo and (l.status <> 'available' or l.is_private);
+
+-- 4) Fresh live events: remove the practice ones (they get re-made below)...
+delete from public.events
+ where created_by is null
+   and title in ('Live Swap Meet', 'Live Showcase Contest', 'Mystery Swap');
+
+-- ...put the starter events back to "upcoming" with no host...
+update public.events
+   set status = 'upcoming', host_id = null, revealed_at = null,
+       starts_at = case when title = 'Meet & Trade Party' then now() + interval '1 hour' else starts_at end
+ where created_by is null;
+
+-- ...and make sure every practice trader still has items to trade.
+do $$
+declare
+  v_bb uuid := (select id from public.communities where slug = 'blind-boxes');
+  v_bot uuid;
+begin
+  for v_bot in select id from public.profiles where is_demo loop
+    while (select count(*) from public.listings l
+           where l.owner_id = v_bot and l.status = 'available' and l.for_trade) < 5 loop
+      perform public._demo_listing(v_bot, v_bb,
+        (array['common', 'common', 'uncommon'])[1 + floor(random() * 3)::int]::public.listing_rarity, true);
+    end loop;
+  end loop;
+end;
+$$;
+
+-- Live Swap Meet, live Showcase Contest and a Mystery Swap in Blind Boxes.
+select public.add_demo_activity((select id from public.communities where slug = 'blind-boxes'));
+
+commit;
+
+-- What's left (should be 0 real people):
+select count(*) filter (where not is_demo) as real_people, count(*) filter (where is_demo) as practice_traders
+from public.profiles;

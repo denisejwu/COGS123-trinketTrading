@@ -179,5 +179,5 @@ export async function getTradeQuest(formData: FormData) {
   const { data } = await supabase.rpc("get_trade_quest", { p_event_id: eventId });
   revalidatePath(`/events/${eventId}`);
   // Nobody else has an item yet: say so on the page.
-  redirect(data ? `/events/${eventId}` : `/events/${eventId}?quest=none`);
+  redirect(data ? `/events/${eventId}?step=2` : `/events/${eventId}?step=2&quest=none`);
 }

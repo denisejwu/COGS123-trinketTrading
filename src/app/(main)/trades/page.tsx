@@ -47,7 +47,7 @@ export default async function TradesPage() {
       <div className="space-y-3">
         <h1 className="text-2xl font-extrabold md:text-3xl">Trades</h1>
         <TradesTabs active="trades" />
-        <p className="text-sm text-muted">Deals you&apos;ve agreed on. Confirm the swap in each swap room.</p>
+        <p className="text-sm text-muted">Deals you&apos;ve agreed on. Open one to confirm the swap.</p>
       </div>
 
       {rows.length === 0 ? (

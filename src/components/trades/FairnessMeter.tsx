@@ -1,5 +1,5 @@
 import { Scale } from "lucide-react";
-import { commonItemsFor, compareSides } from "@/lib/fairness";
+import { compareSides } from "@/lib/fairness";
 
 /**
  * Shows how balanced a proposal is, from the viewer's side:
@@ -26,17 +26,9 @@ export function FairnessMeter({
         ? { text: `Leans toward you (+${result.gap} pts)`, tone: "text-[#8a5a00]" }
         : { text: `Leans toward ${otherName} (+${result.gap} pts)`, tone: "text-[#8a5a00]" };
 
-  const n = commonItemsFor(result.gap);
-  const suggestion =
-    result.verdict === "you_give_more"
-      ? `To even it out, ask ${otherName} to add about ${result.gap} points (for example ${n} common item${n === 1 ? "" : "s"}), or remove something from your side.`
-      : result.verdict === "you_get_more"
-        ? `To even it out, you could add about ${result.gap} points (for example ${n} common item${n === 1 ? "" : "s"}).`
-        : null;
-
   return (
     <section aria-label="Fairness meter" className="space-y-2 rounded-2xl border border-line bg-card p-4">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <p className={`flex items-center gap-1.5 text-sm font-extrabold ${verdict.tone}`}>
           <Scale aria-hidden="true" size={18} />
           {verdict.text}
@@ -61,10 +53,6 @@ export function FairnessMeter({
         <span>You get more</span>
       </div>
 
-      {suggestion && <p className="text-xs text-navy">{suggestion}</p>}
-      <p className="text-[11px] text-muted">
-        Points = rarity × condition. It&apos;s just a guide: you both decide what&apos;s fair.
-      </p>
     </section>
   );
 }

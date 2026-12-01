@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CalendarDays, Crown, Gift, MapPin, Users } from "lucide-react";
+import { CalendarDays, CheckCircle2, Crown, Gift, MapPin, Users } from "lucide-react";
 import { Avatar } from "@/components/Avatar";
 import { LocalTime } from "@/components/LocalTime";
 import { AddEntryForm } from "@/components/events/AddEntryForm";
@@ -35,7 +35,7 @@ export async function generateMetadata({ params }: PageProps<"/events/[id]">): P
 
 export default async function EventPage({ params, searchParams }: PageProps<"/events/[id]">) {
   const { id } = await params;
-  const { quest } = await searchParams;
+  const { quest, step } = await searchParams;
   if (!UUID_PATTERN.test(id)) notFound();
   const me = await requireProfile();
   const myId = me.id;
@@ -46,6 +46,9 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ev
   const Icon = meta.icon;
   const status = EVENT_STATUS_LABEL[event.status];
   const myEntries = event.entries.filter((e) => e.user_id === myId);
+  const asked = Number(step);
+  const activeStep: 1 | 2 | 3 =
+    asked === 1 || asked === 2 || asked === 3 ? asked : defaultStep(event, myEntries.length > 0);
 
   return (
     <div className="space-y-6">
@@ -133,73 +136,221 @@ export default async function EventPage({ params, searchParams }: PageProps<"/ev
         )}
       </header>
 
-      {/* ---------- How it works: 3 big steps ---------- */}
-      <section aria-labelledby="how-heading" className="space-y-3">
-        <h2 id="how-heading" className="text-lg font-extrabold">
-          How it works
-        </h2>
-        <p className="text-sm font-bold" style={{ color: meta.color.fg }}>
-          {event.status === "upcoming"
-            ? event.host
-              ? `Starts when ${event.host.display_name} taps Start. You can already do step 1.`
-              : "Starts when the HOST taps Start. You can already do step 1."
-            : event.status === "live"
-              ? "It's on! Start with step 1."
-              : "This event has ended."}
-        </p>
-        <ol className="grid gap-3 sm:grid-cols-3">
-          {meta.steps.map((step, index) => (
-            <li key={step} className="flex gap-3 rounded-3xl p-4" style={{ background: meta.color.bg }}>
-              <span
-                aria-hidden="true"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-lg font-extrabold text-white"
-                style={{ background: meta.color.fg }}
-              >
-                {index + 1}
-              </span>
-              <span className="text-sm font-bold text-navy">{step}</span>
-            </li>
-          ))}
-        </ol>
-      </section>
+      {/* ---------- Not in the room yet? ---------- */}
+      {!event.isMember && event.status !== "ended" && (
+        <div className="flex flex-wrap items-center gap-3 rounded-3xl bg-accent-soft p-4 sm:p-5">
+          <p className="flex-1 text-sm">
+            Join <strong>{event.community.name}</strong> to take part in this event.
+          </p>
+          <form action={joinCommunity}>
+            <input type="hidden" name="community_id" value={event.community.id} />
+            <input type="hidden" name="slug" value={event.community.slug} />
+            <SubmitButton pendingText="Joining…">Join community</SubmitButton>
+          </form>
+        </div>
+      )}
 
-      {/* ---------- Trade quest (in-person trading at a live Swap Meet) ---------- */}
-      {event.type === "swap_meet" && event.status === "live" && event.isMember && (
-        <TradeQuest
-          eventId={event.id}
+      {/* ---------- The 3 steps: a timeline you tap through ---------- */}
+      <StepTimeline eventId={event.id} labels={meta.stepLabels} active={activeStep} color={meta.color} />
+      <section
+        aria-labelledby="step-heading"
+        className="space-y-4 rounded-3xl border-2 bg-card p-4 sm:p-5"
+        style={{ borderColor: meta.color.fg }}
+      >
+        <div>
+          <h2 id="step-heading" className="text-lg font-extrabold">
+            Step {activeStep} · {meta.stepLabels[activeStep - 1]}
+          </h2>
+          <p className="text-sm text-muted">{meta.steps[activeStep - 1]}</p>
+        </div>
+        <StepContent
+          event={event}
+          step={activeStep}
           me={{ id: me.id, display_name: me.display_name, avatar_path: me.avatar_path, location: me.location }}
-          noneAvailable={quest === "none"}
+          myEntries={myEntries}
+          noQuestYet={quest === "none"}
         />
-      )}
-
-      {/* ---------- Take part ---------- */}
-      {event.status !== "ended" &&
-        (event.isMember ? (
-          <TakePart event={event} myId={myId} myEntryCount={myEntries.length} />
-        ) : (
-          <div className="flex flex-wrap items-center gap-3 rounded-3xl bg-accent-soft p-5">
-            <p className="flex-1 text-sm">
-              Join <strong>{event.community.name}</strong> to take part in this event.
-            </p>
-            <form action={joinCommunity}>
-              <input type="hidden" name="community_id" value={event.community.id} />
-              <input type="hidden" name="slug" value={event.community.slug} />
-              <SubmitButton pendingText="Joining…">Join community</SubmitButton>
-            </form>
-          </div>
-        ))}
-
-      {/* ---------- Entries ---------- */}
-      {event.type === "mystery_swap" ? (
-        <MysteryPool event={event} myId={myId} />
-      ) : event.type === "showcase_contest" ? (
-        <ContestBoard event={event} myId={myId} />
-      ) : event.type === "unboxing_party" ? (
-        <UnboxingFeed event={event} myId={myId} />
-      ) : (
-        <ItemTable event={event} myId={myId} />
-      )}
+      </section>
     </div>
+  );
+}
+
+// ===========================================================================
+/** The step that matters most right now (when the URL doesn't pick one). */
+function defaultStep(event: EventDetail, entered: boolean): 1 | 2 | 3 {
+  switch (event.type) {
+    case "swap_meet":
+      return event.status === "ended" ? 3 : event.status === "live" ? 2 : 1;
+    case "mystery_swap":
+      return event.revealedAt ? 3 : entered ? 2 : 1;
+    case "showcase_contest":
+      return event.status === "ended" ? 3 : entered ? 2 : 1;
+    default:
+      return entered ? 3 : 1;
+  }
+}
+
+/**
+ * The event's 3 steps as points on a line. Each point is a tab: tapping
+ * it shows only that step's section underneath.
+ */
+function StepTimeline({
+  eventId,
+  labels,
+  active,
+  color,
+}: {
+  eventId: string;
+  labels: [string, string, string];
+  active: number;
+  color: { bg: string; fg: string };
+}) {
+  return (
+    <nav aria-label="Event steps">
+      <ol className="flex items-start">
+        {labels.map((label, index) => {
+          const n = index + 1;
+          const isActive = n === active;
+          const isPast = n < active;
+          return (
+            <li key={label} className="relative flex min-w-0 flex-1 flex-col items-center">
+              {/* The line from the previous point to this one */}
+              {index > 0 && (
+                <span
+                  aria-hidden="true"
+                  className="absolute right-1/2 top-5 h-1 w-full -translate-y-1/2"
+                  style={{ background: n <= active ? color.fg : "var(--color-line)" }}
+                />
+              )}
+              <Link
+                href={`/events/${eventId}?step=${n}`}
+                scroll={false}
+                aria-current={isActive ? "step" : undefined}
+                className="relative z-10 flex min-w-0 flex-col items-center gap-1 rounded-2xl px-1 text-center"
+              >
+                <span
+                  className={`flex h-10 w-10 items-center justify-center rounded-full border-4 text-base font-extrabold ${
+                    isActive ? "scale-110 text-white shadow-md" : ""
+                  }`}
+                  style={
+                    isActive
+                      ? { background: color.fg, borderColor: color.bg }
+                      : isPast
+                        ? { background: color.bg, borderColor: color.bg, color: color.fg }
+                        : { background: "var(--color-card)", borderColor: "var(--color-line)", color: "var(--color-muted)" }
+                  }
+                >
+                  {n}
+                </span>
+                <span className={`text-xs font-bold sm:text-sm ${isActive ? "text-navy" : "text-muted"}`}>{label}</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  );
+}
+
+/** Only what's needed for one step: a form, a gallery, or a short note. */
+function StepContent({
+  event,
+  step,
+  me,
+  myEntries,
+  noQuestYet,
+}: {
+  event: EventDetail;
+  step: 1 | 2 | 3;
+  me: { id: string; display_name: string; avatar_path: string | null; location: string | null };
+  myEntries: EventDetail["entries"];
+  noQuestYet: boolean;
+}) {
+  const ended = event.status === "ended";
+  const live = event.status === "live";
+  const note = (text: string, tone: "info" | "success" = "info") => <Notice tone={tone}>{text}</Notice>;
+  const addSomething =
+    event.isMember && !ended ? (
+      <div className="space-y-3">
+        <MyEntries event={event} entries={myEntries} />
+        <TakePart event={event} myId={me.id} myEntryCount={myEntries.length} />
+      </div>
+    ) : (
+      note(ended ? "This event has ended." : "Join the community to take part.")
+    );
+
+  switch (event.type) {
+    case "swap_meet":
+      if (step === 1) return addSomething;
+      if (step === 2) {
+        if (ended) return note("This swap meet has ended.");
+        if (!live) return note("Trade quests open when the HOST starts the swap meet.");
+        return event.isMember ? <TradeQuest eventId={event.id} me={me} noneAvailable={noQuestYet} /> : addSomething;
+      }
+      return <ItemTable event={event} myId={me.id} />;
+    case "mystery_swap":
+      if (step === 1) return event.revealedAt ? note("The pool is closed. See step 3!") : addSomething;
+      if (step === 2) {
+        return event.revealedAt ? (
+          note("The HOST shuffled! See what you got in step 3.", "success")
+        ) : (
+          <MysteryPool event={event} myId={me.id} />
+        );
+      }
+      return event.revealedAt ? (
+        <MysteryPool event={event} myId={me.id} />
+      ) : (
+        note("Nothing yet. Your surprise shows up here after the HOST shuffles.")
+      );
+    case "unboxing_party":
+      if (step === 1) {
+        return (
+          <p className="rounded-2xl bg-cream p-4 text-sm">
+            Open your blind box together with everyone. Then go to step 2 and post what you got!
+          </p>
+        );
+      }
+      if (step === 2) return addSomething;
+      return <UnboxingFeed event={event} myId={me.id} />;
+    case "showcase_contest":
+      if (step === 1) return addSomething;
+      if (step === 2) return <ContestBoard event={event} myId={me.id} />;
+      return ended ? (
+        <ContestBoard event={event} myId={me.id} />
+      ) : (
+        note("The winner is crowned when the HOST ends the contest. Keep voting in step 2!")
+      );
+    case "theme_day":
+      if (step === 1) {
+        return (
+          <p
+            className="rounded-2xl p-5 text-center text-2xl font-extrabold"
+            style={{ background: EVENT_TYPES.theme_day.color.bg, color: EVENT_TYPES.theme_day.color.fg }}
+          >
+            Today&apos;s theme: {event.theme ?? "anything goes"}
+          </p>
+        );
+      }
+      if (step === 2) return addSomething;
+      return <ItemTable event={event} myId={me.id} />;
+  }
+}
+
+/** What you've already added to this event (with a Remove button). */
+function MyEntries({ event, entries }: { event: EventDetail; entries: EventDetail["entries"] }) {
+  if (entries.length === 0) return null;
+  return (
+    <ul className="space-y-2">
+      {entries.map((entry) => (
+        <li key={entry.id} className="flex flex-wrap items-center gap-2 rounded-2xl bg-success-soft p-3 text-sm">
+          <CheckCircle2 aria-hidden="true" size={18} className="shrink-0 text-success" />
+          <span className="min-w-0 flex-1 break-words">
+            You added <strong>{entry.listing?.title ?? "a photo"}</strong>
+          </span>
+          <RemoveButton event={event} entryId={entry.id} />
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -265,10 +416,10 @@ async function TakePart({ event, myId, myEntryCount }: { event: EventDetail; myI
   items = items.filter((i) => !entered.has(i.id));
 
   return (
-    <section aria-labelledby="take-part-heading" className="space-y-3 rounded-3xl border-2 border-accent bg-card p-5">
-      <h2 id="take-part-heading" className="text-lg font-extrabold">
+    <section aria-labelledby="take-part-heading" className="space-y-3">
+      <h3 id="take-part-heading" className="font-extrabold">
         {meta.addLabel}
-      </h2>
+      </h3>
       {event.type === "theme_day" && event.theme && (
         <p className="text-sm text-muted">Only add items that fit the theme: {event.theme}.</p>
       )}

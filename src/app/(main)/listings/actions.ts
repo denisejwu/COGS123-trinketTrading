@@ -158,3 +158,17 @@ export async function deleteComment(formData: FormData) {
   await supabase.from("listing_comments").delete().eq("id", formText(formData, "comment_id"));
   revalidatePath(`/listings/${formText(formData, "listing_id")}`);
 }
+
+/**
+ * Move one of your items between "trade" (up for trade), "showcase"
+ * (shown off) and "private" (only you). Items you get in a swap start
+ * out private. See set_listing_visibility in 0012_private_items.sql.
+ */
+export async function setListingVisibility(formData: FormData) {
+  await requireUserId();
+  const listingId = formText(formData, "listing_id");
+  const mode = formText(formData, "mode");
+  const supabase = await createClient();
+  await supabase.rpc("set_listing_visibility", { p_listing_id: listingId, p_mode: mode });
+  revalidatePath("/", "layout");
+}

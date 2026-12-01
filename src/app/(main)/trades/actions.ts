@@ -31,17 +31,6 @@ export async function cancelSwap(_prev: FormState, formData: FormData): Promise<
   return { status: "success", message: "Swap cancelled." };
 }
 
-export async function addProofPhoto(tradeId: string, path: string, caption: string): Promise<FormState> {
-  const userId = await requireUserId();
-  const supabase = await createClient();
-  const { error } = await supabase
-    .from("trade_photos")
-    .insert({ trade_id: tradeId, uploader_id: userId, path, caption: caption.trim() || null });
-  if (error) return { status: "error", message: `Couldn't save the photo: ${error.message}` };
-  revalidatePath(`/trades/${tradeId}`);
-  return { status: "success" };
-}
-
 export async function leaveReview(_prev: FormState, formData: FormData): Promise<FormState> {
   await requireUserId();
   const tradeId = formText(formData, "trade_id");

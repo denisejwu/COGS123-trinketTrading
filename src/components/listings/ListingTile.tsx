@@ -44,7 +44,7 @@ export function ListingTile({ listing }: { listing: ListingCardData }) {
         <div className="flex flex-wrap gap-1 text-[11px] font-bold">
           <span className="rounded-full bg-cream px-2 py-0.5 text-navy">{conditionLabel(listing.condition)}</span>
           <RarityChip rarity={listing.rarity} />
-          <ListingStatusChip status={listing.status} forTrade={listing.for_trade} />
+          <ListingStatusChip status={listing.status} forTrade={listing.for_trade} isPrivate={listing.is_private} />
         </div>
       </div>
     </Link>

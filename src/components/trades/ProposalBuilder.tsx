@@ -66,7 +66,7 @@ export function ProposalBuilder({
 
       <FormMessage state={state} />
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-4 sm:gap-6 lg:grid-cols-2 [&>*]:min-w-0">
         <ItemPicker
           tone="mine"
           title="You give"
@@ -154,11 +154,11 @@ function ItemPicker({
   const count = items.filter((i) => selected.has(i.id)).length;
   const look = TONES[tone];
   return (
-    <fieldset className={`space-y-2 rounded-3xl border-2 p-4 ${look.panel}`}>
-      <legend className={`rounded-full bg-card px-3 py-1 text-lg font-extrabold shadow-sm ${look.title}`}>
+    <fieldset className={`min-w-0 space-y-2 rounded-3xl border-2 p-2 sm:p-4 ${look.panel}`}>
+      <legend className={`max-w-full truncate rounded-full bg-card px-3 py-1 text-base font-extrabold shadow-sm sm:text-lg ${look.title}`}>
         {title} <span className="text-sm font-bold text-muted">({count} selected)</span>
       </legend>
-      <p className="text-sm text-navy/80">{hint}</p>
+      <p className="px-1 text-sm text-navy/80">{hint}</p>
       {items.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-line p-4 text-sm text-muted">{empty}</p>
       ) : (
@@ -168,7 +168,7 @@ function ItemPicker({
             return (
               <li key={item.id}>
                 <label
-                  className={`flex cursor-pointer items-center gap-3 rounded-2xl border bg-card p-3 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent ${
+                  className={`flex cursor-pointer items-center gap-2 rounded-2xl border bg-card p-2 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent sm:gap-3 sm:p-3 ${
                     selected.has(item.id) ? look.picked : "border-line"
                   } ${locked ? "cursor-default" : ""}`}
                 >

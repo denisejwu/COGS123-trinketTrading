@@ -1,15 +1,19 @@
+import { Lock } from "lucide-react";
 import type { ListingStatus } from "@/lib/types";
 
 /**
  * Small label for anything other than a normal "available, up for trade"
- * listing: Showcase only, Trade pending, or Traded.
+ * listing: Private, Showcase only, Trade pending, or Traded.
  */
 export function ListingStatusChip({
   status,
   forTrade,
+  isPrivate = false,
 }: {
   status: ListingStatus;
   forTrade: boolean;
+  /** Only the owner can see it (fresh from a swap). */
+  isPrivate?: boolean;
 }) {
   if (status === "pending") {
     return (
@@ -20,6 +24,14 @@ export function ListingStatusChip({
   }
   if (status === "traded") {
     return <span className="rounded-full bg-success-soft px-2 py-0.5 text-success">Traded</span>;
+  }
+  if (isPrivate) {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-navy px-2 py-0.5 text-white" title="Only you can see this">
+        <Lock aria-hidden="true" size={11} />
+        Private
+      </span>
+    );
   }
   if (!forTrade) {
     return (

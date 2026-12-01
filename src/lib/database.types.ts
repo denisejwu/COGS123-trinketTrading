@@ -803,6 +803,7 @@ export type Database = {
           description: string;
           for_trade: boolean;
           id: string;
+          is_private: boolean;
           looking_for: string | null;
           owner_id: string;
           rarity: Database["public"]["Enums"]["listing_rarity"];
@@ -819,6 +820,7 @@ export type Database = {
           description?: string;
           for_trade?: boolean;
           id?: string;
+          is_private?: boolean;
           looking_for?: string | null;
           owner_id: string;
           rarity?: Database["public"]["Enums"]["listing_rarity"];
@@ -835,6 +837,7 @@ export type Database = {
           description?: string;
           for_trade?: boolean;
           id?: string;
+          is_private?: boolean;
           looking_for?: string | null;
           owner_id?: string;
           rarity?: Database["public"]["Enums"]["listing_rarity"];
@@ -1677,6 +1680,12 @@ export type Database = {
         };
         Returns: string;
       };
+      listing_in_my_trade: {
+        Args: {
+          p_listing_id: string;
+        };
+        Returns: boolean;
+      };
       listing_points: {
         Args: {
           p_rarity: Database["public"]["Enums"]["listing_rarity"];
@@ -1737,6 +1746,13 @@ export type Database = {
         Args: {
           p_event_id: string;
           p_status: Database["public"]["Enums"]["event_status"];
+        };
+        Returns: undefined;
+      };
+      set_listing_visibility: {
+        Args: {
+          p_listing_id: string;
+          p_mode: string;
         };
         Returns: undefined;
       };

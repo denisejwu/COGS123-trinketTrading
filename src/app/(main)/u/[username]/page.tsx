@@ -52,15 +52,19 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
   ]);
   if (error) throw new Error(`Couldn't load listings: ${error.message}`);
   const listings = (listingRows ?? []) as unknown as ListingCardData[];
+  const isMe = profile.id === me.id;
+  // Private items only ever show on your own profile.
+  const visible = listings.filter((l) => !l.is_private);
 
   return (
     <ProfileView
       profile={profile}
-      isMe={profile.id === me.id}
-      activeTab={parseProfileTab(tab)}
+      isMe={isMe}
+      activeTab={parseProfileTab(tab, isMe)}
       basePath={`/u/${profile.username}`}
-      forTrade={listings.filter((l) => l.for_trade)}
-      showcase={listings.filter((l) => !l.for_trade)}
+      forTrade={visible.filter((l) => l.for_trade)}
+      showcase={visible.filter((l) => !l.for_trade)}
+      privateItems={isMe ? listings.filter((l) => l.is_private) : []}
       reviews={(reviewRows ?? []) as unknown as ProfileReview[]}
       social={social}
       blocked={Boolean(block)}
