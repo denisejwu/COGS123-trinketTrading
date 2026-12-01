@@ -1,6 +1,6 @@
 /** Lists show real people's items first and at most ONE practice-trader item. */
 import { describe, it, expect } from "vitest";
-import { realPeopleFirst } from "@/lib/practice";
+import { realPeopleFirst } from "../../src/lib/practice";
 
 const item = (id: string, practice: boolean) => ({ id, practice });
 const isPractice = (i: { practice: boolean }) => i.practice;
