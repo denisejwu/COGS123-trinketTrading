@@ -71,7 +71,7 @@ describe("Tradity rename", () => {
     await rpc(db, me, "claim_starter_pack", { p_community_id: blindBoxes });
     const welcome = await db.query<{ body: string }>(
       `select m.body from public.trade_messages m join public.offers o on o.id = m.offer_id
-       where o.recipient_id = $1 and m.kind = 'proposal'`,
+       where o.recipient_id = $1 and o.status = 'pending' and m.kind = 'proposal'`,
       [me],
     );
     expect(welcome.rows[0].body).toContain("welcome to Tradity");
