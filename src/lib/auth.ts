@@ -32,12 +32,10 @@ export const getMyProfile = cache(async () => {
 
   if (error) throw new Error(`Could not load your profile: ${error.message}`);
   if (!data) {
-    // Logged in but no profile row: almost always means the account was
-    // created before migration 0001 was run.
-    throw new Error(
-      "Your account has no profile. Make sure supabase/migrations/0001_profiles.sql " +
-        "has been run, then sign up with a new account.",
-    );
+    // Signed in, but the account is gone (usually because the prototype
+    // was reset with reset-prototype.sql). Clear the old sign-in and start
+    // again from the login page.
+    redirect("/auth/expired");
   }
   return data;
 });

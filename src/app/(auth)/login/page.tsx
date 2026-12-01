@@ -9,6 +9,10 @@ export const metadata: Metadata = { title: "Welcome" };
 // Messages other pages can show here by linking to /login?message=...
 const MESSAGES: Record<string, { tone: "info" | "success"; text: string }> = {
   "signed-out": { tone: "success", text: "You've been logged out. Enter a name to start again." },
+  "account-gone": {
+    tone: "info",
+    text: "The room was reset, so your earlier account is gone. Type your name to join again.",
+  },
 };
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
