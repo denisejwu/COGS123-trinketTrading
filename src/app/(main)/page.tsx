@@ -8,20 +8,26 @@ import { HomeView, type ActiveSwap, type CommunityFeed, type FeedPost, type Trad
 
 /** How many of your rooms get a feed card on Home. */
 const FEED_ROOMS = 3;
-/** Practice traders only appear as a couple of examples... */
-const PRACTICE_EXAMPLES = 2;
+/** Practice traders only appear as examples: 1 suggested trade, 2 new items... */
+const PRACTICE_MATCH_EXAMPLES = 1;
+const PRACTICE_NEW_ITEM_EXAMPLES = 2;
 /** ...while real people's items fill the rest, as people join. */
 const MAX_REAL_MATCHES = 6;
 const MAX_REAL_NEW_ITEMS = 8;
 
 /**
- * Real people's items first (up to `maxReal`), then at most 2 practice
- * trader items as examples. As more people join and open their boxes,
- * their items take over these sections.
+ * Real people's items first (up to `maxReal`), then a few practice
+ * trader items as examples (up to `maxPractice`). As more people join and
+ * open their boxes, their items take over these sections.
  */
-function realPeopleFirst<T>(items: T[], isPractice: (item: T) => boolean, maxReal: number) {
+function realPeopleFirst<T>(
+  items: T[],
+  isPractice: (item: T) => boolean,
+  maxReal: number,
+  maxPractice: number,
+) {
   const real = items.filter((item) => !isPractice(item)).slice(0, maxReal);
-  const practice = items.filter(isPractice).slice(0, PRACTICE_EXAMPLES);
+  const practice = items.filter(isPractice).slice(0, maxPractice);
   return [...real, ...practice];
 }
 
@@ -143,6 +149,7 @@ export default async function HomePage() {
       listings.filter((l) => l.community_id === room.id),
       (l) => Boolean(l.owner.is_demo),
       MAX_REAL_NEW_ITEMS,
+      PRACTICE_NEW_ITEM_EXAMPLES,
     ),
   }));
 
@@ -153,7 +160,12 @@ export default async function HomePage() {
     if (!mine || !theirs) return [];
     return [{ kind: row.match_kind as TradeMatch["kind"], mine, theirs }];
   });
-  const matches = realPeopleFirst(allMatches, (m) => Boolean(m.theirs.owner.is_demo), MAX_REAL_MATCHES);
+  const matches = realPeopleFirst(
+    allMatches,
+    (m) => Boolean(m.theirs.owner.is_demo),
+    MAX_REAL_MATCHES,
+    PRACTICE_MATCH_EXAMPLES,
+  );
 
   // Haven't opened your starter pack yet? It opens into your newest
   // community, or Blind Boxes if you haven't joined any.

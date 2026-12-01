@@ -184,7 +184,7 @@ export function HomeView({
             <p className="text-sm text-muted">
               {matches.some((m) => !m.theirs.owner.is_demo)
                 ? "Active listings that fit what you and they are collecting. People near you first."
-                : "Two examples from practice traders for now. Matches with real people show up here as they join."}
+                : "An example from a practice trader for now. Matches with real people show up here as they join."}
             </p>
           </div>
           <ul className="grid gap-4 md:grid-cols-2">
