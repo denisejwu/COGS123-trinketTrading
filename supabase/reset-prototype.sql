@@ -15,8 +15,29 @@
 -- =====================================================================
 begin;
 
+-- Needs the latest database update first (one practice trader, 0013).
+-- If it's missing, stop here and change nothing.
+do $$
+begin
+  if exists (
+    select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.proname = 'add_demo_activity' and p.prosrc like '%< 6 then%'
+  ) then
+    raise exception 'Run supabase/update.sql first (it keeps just one practice trader), then run this file again. Nothing was changed.';
+  end if;
+end;
+$$;
+
 -- No notifications while we clear things out (see notify() in 0009).
 select set_config('popswap.quiet', 'on', true);
+
+-- Keep just ONE practice trader (Mochi): offers, then items, then the people.
+delete from public.offers o
+ where o.sender_id in (select id from public.profiles where is_demo and id <> 'd0000000-0000-4000-8000-000000000001')
+    or o.recipient_id in (select id from public.profiles where is_demo and id <> 'd0000000-0000-4000-8000-000000000001');
+delete from public.listings
+ where owner_id in (select id from public.profiles where is_demo and id <> 'd0000000-0000-4000-8000-000000000001');
+delete from public.profiles where is_demo and id <> 'd0000000-0000-4000-8000-000000000001';
 
 -- 0) Every offer (and its trade, chat and reviews) that involves a real
 --    person. Removing these FIRST matters: deleting someone's items
