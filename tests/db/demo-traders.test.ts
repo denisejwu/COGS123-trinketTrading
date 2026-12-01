@@ -1,10 +1,12 @@
 /**
- * Prototype helpers (0009): demo traders who trade back instantly, the
- * welcome offer, example trades, experienced-trader history, live events
- * and the "next step" facts for the Home page.
+ * The practice trader (0009, 0013-0015): ONE fake trader with ONE item, as
+ * an example. It never starts anything (no welcome offers, chat replies,
+ * reviews, event entries or fake history); it only answers when a real
+ * person makes an offer on its item. Plus: experienced-trader stats, the
+ * live events (empty), "next step" facts, and members are real people.
  */
 import { describe, it, expect, beforeAll } from "vitest";
-import { createTestDb, createUser, asUser, rpc, type Db } from "./harness";
+import { createTestDb, createUser, asUser, rpc, swapWithPracticeTrader, type Db } from "./harness";
 
 let db: Db;
 let community: string;
@@ -17,16 +19,10 @@ beforeAll(async () => {
 
 type Steps = {
   has_pack: boolean;
-  trader_level: string;
   answer_offer_id: string | null;
-  answer_from: string | null;
   confirm_trade_id: string | null;
-  review_trade_id: string | null;
   swaps_done: number;
   real_swaps: number;
-  reviews_written: number;
-  offers_made: number;
-  joined_event: boolean;
   live_event_id: string | null;
   room_slug: string | null;
 };
@@ -56,18 +52,15 @@ async function listing(userId: string, title: string, rarity: string, condition 
   });
 }
 
-/** A demo trader's item set to exactly this rarity/condition. */
-async function demoItem(rarity: string, condition = "sealed") {
-  // A fresh item for the practice trader, so other tests' offers can't get in the way.
+/** A fresh practice-trader item with this rarity/condition (for testing how it reacts). */
+async function practiceItem(rarity: string, condition = "sealed") {
   const made = await db.query<{ id: string }>(
     "select public._demo_listing((select id from public.profiles where is_demo limit 1), $1, 'common', true) as id",
     [community],
   );
-  const { rows } = await db.query<{ id: string; owner_id: string }>(
-    "select id, owner_id from public.listings where id = $1",
-    [made.rows[0].id],
-  );
-  await db.query("update public.listings set rarity = $1, condition = $2 where id = $3", [rarity, condition, rows[0].id]);
+  const id = made.rows[0].id;
+  await db.query("update public.listings set rarity = $1, condition = $2 where id = $3", [rarity, condition, id]);
+  const { rows } = await db.query<{ id: string; owner_id: string }>("select id, owner_id from public.listings where id = $1", [id]);
   return rows[0];
 }
 
@@ -79,141 +72,103 @@ async function messages(offerId: string) {
   return rows;
 }
 
-describe("seeded prototype world", () => {
-  it("has ONE practice trader, Mochi, with plenty of items to trade", async () => {
-    const { rows } = await db.query<{ n: number; experienced: number; with_items: number }>(
-      `select count(*)::int as n,
-              count(*) filter (where trader_level = 'experienced')::int as experienced,
-              count(*) filter (where exists (
-                select 1 from public.listings l where l.owner_id = p.id and l.for_trade and l.status = 'available'
-              ))::int as with_items
+async function visiblePracticeItems() {
+  const { rows } = await db.query<{ n: number }>(
+    `select count(*)::int as n from public.listings l join public.profiles p on p.id = l.owner_id
+     where p.is_demo and not l.is_private`,
+  );
+  return rows[0].n;
+}
+
+describe("one fake trader, one fake item", () => {
+  it("there is ONE practice trader, Mochi, with exactly ONE item", async () => {
+    const { rows } = await db.query<{ username: string; items: number }>(
+      `select p.username, (select count(*) from public.listings l where l.owner_id = p.id)::int as items
        from public.profiles p where p.is_demo`,
     );
-    expect(rows[0]).toEqual({ n: 1, experienced: 1, with_items: 1 });
-    const mochi = await db.query<{ username: string; items: number }>(
-      `select p.username, (select count(*) from public.listings l
-         where l.owner_id = p.id and l.for_trade and l.status = 'available')::int as items
-       from public.profiles p where p.is_demo`,
-    );
-    expect(mochi.rows[0].username).toBe("mochi_trades");
-    expect(mochi.rows[0].items).toBeGreaterThanOrEqual(8);
+    expect(rows).toEqual([{ username: "mochi_trades", items: 1 }]);
   });
 
-  it("gives 30 people opening boxes at once welcome offers on DIFFERENT practice items", async () => {
+  it("opening your box creates NO offers and NO notifications (30 people at once)", async () => {
     const people: string[] = [];
     for (let i = 0; i < 30; i++) {
       const id = await createUser(db, { display_name: `Crowd ${i}` });
       await rpc(db, id, "claim_starter_pack", { p_community_id: community });
       people.push(id);
     }
-    const { rows } = await db.query<{ listing_id: string }>(
-      `select oi.listing_id
-       from public.offers o
-       join public.offer_items oi on oi.round_id = o.current_round_id
-       join public.listings l on l.id = oi.listing_id
-       join public.profiles p on p.id = l.owner_id
-       where o.status = 'pending' and p.is_demo and o.recipient_id = any ($1)`,
+    const offers = await db.query<{ n: number }>(
+      "select count(*)::int as n from public.offers where recipient_id = any ($1) or sender_id = any ($1)",
       [people],
     );
-    expect(rows.length).toBe(30); // everyone got one
-    expect(new Set(rows.map((r) => r.listing_id)).size).toBe(30); // all different items
+    expect(offers.rows[0].n).toBe(0);
+    const notes = await db.query<{ n: number }>("select count(*)::int as n from public.notifications where user_id = any ($1)", [
+      people,
+    ]);
+    expect(notes.rows[0].n).toBe(0);
+
+    const s = await steps(people[0]);
+    expect(s.has_pack).toBe(true);
+    expect(s.answer_offer_id).toBeNull();
+    expect(await visiblePracticeItems()).toBe(1);
   });
 
-  it("has a live swap meet, a live contest and a mystery swap in Blind Boxes", async () => {
-    const { rows } = await db.query<{ type: string; status: string; entries: number }>(
+  it("the live events start empty and nobody fake is 'going'", async () => {
+    const { rows } = await db.query<{ type: string; status: string; entries: number; going: number }>(
       `select e.type::text as type, e.status::text as status,
-              (select count(*) from public.event_entries x where x.event_id = e.id)::int as entries
+              (select count(*) from public.event_entries x where x.event_id = e.id)::int as entries,
+              (select count(*) from public.event_rsvps x where x.event_id = e.id)::int as going
        from public.events e
        where e.community_id = $1 and e.title in ('Live Swap Meet', 'Live Showcase Contest', 'Mystery Swap')
        order by 1`,
       [community],
     );
-    expect(rows.map((r) => `${r.type}:${r.status}`)).toEqual([
-      "mystery_swap:upcoming",
-      "showcase_contest:live",
-      "swap_meet:live",
+    expect(rows).toEqual([
+      { type: "mystery_swap", status: "upcoming", entries: 0, going: 0 },
+      { type: "showcase_contest", status: "live", entries: 0, going: 0 },
+      { type: "swap_meet", status: "live", entries: 0, going: 0 },
     ]);
-    expect(rows.every((r) => r.entries >= 1)).toBe(true);
+  });
+
+  it("the practice trader isn't a member of any room", async () => {
+    const { rows } = await db.query<{ n: number }>(
+      "select count(*)::int as n from public.community_members m join public.profiles p on p.id = m.user_id where p.is_demo",
+    );
+    expect(rows[0].n).toBe(0);
   });
 });
 
-describe("the welcome offer (solo-friendly first trade)", () => {
-  it("arrives with the starter pack, and the whole swap works with one person", async () => {
-    const me = await createUser(db, { display_name: "Solo" });
-    await rpc(db, me, "claim_starter_pack", { p_community_id: community });
+describe("when a real person offers on the practice item", () => {
+  it("a balanced offer is accepted and confirmed quietly, with no review; Mochi still shows ONE item", async () => {
+    const me = await member("Trier");
+    const { offerId, tradeId, got, gave } = await swapWithPracticeTrader(db, me, community);
 
-    let s = await steps(me);
-    expect(s.has_pack).toBe(true);
-    expect(s.answer_offer_id).toBeTruthy();
-    expect(s.answer_from).toBeTruthy();
-    expect(s.room_slug).toBe("blind-boxes");
-    expect(s.live_event_id).toBeTruthy();
+    const trade = await db.query<{ status: string }>("select status::text from public.trades where id = $1", [tradeId]);
+    expect(trade.rows[0].status).toBe("completed");
+    // No chatter: only the person's proposal and system lines.
+    expect((await messages(offerId)).filter((m) => m.kind === "text")).toEqual([]);
+    const reviews = await db.query<{ n: number }>("select count(*)::int as n from public.reviews where trade_id = $1", [tradeId]);
+    expect(reviews.rows[0].n).toBe(0);
 
-    const offerId = s.answer_offer_id!;
-    const notes = await asUser(db, me, (tx) =>
-      tx.query<{ type: string }>("select type::text as type from public.notifications"),
+    // What Mochi got is now its one visible item; what I got is on my Private shelf.
+    expect(await visiblePracticeItems()).toBe(1);
+    const theirs = await db.query<{ is_private: boolean; for_trade: boolean }>(
+      "select is_private, for_trade from public.listings where id = $1",
+      [gave],
     );
-    expect(notes.rows.map((n) => n.type)).toContain("new_offer");
+    expect(theirs.rows[0]).toEqual({ is_private: false, for_trade: true });
+    const mine = await db.query<{ owner_id: string; is_private: boolean }>("select owner_id, is_private from public.listings where id = $1", [
+      got,
+    ]);
+    expect(mine.rows[0]).toEqual({ owner_id: me, is_private: true });
 
-    // Accept -> the demo trader confirms their side straight away.
-    const tradeId = await rpc<string>(db, me, "accept_offer", { p_offer_id: offerId });
-    const trade = await db.query<{ sender_confirmed_at: string | null; recipient_confirmed_at: string | null }>(
-      "select sender_confirmed_at, recipient_confirmed_at from public.trades where id = $1",
-      [tradeId],
-    );
-    expect(trade.rows[0].sender_confirmed_at).toBeTruthy(); // the demo trader sent the offer
-    expect(trade.rows[0].recipient_confirmed_at).toBeNull();
-    s = await steps(me);
-    expect(s.confirm_trade_id).toBe(tradeId);
-
-    // I confirm -> complete, and the demo trader reviews me.
-    await rpc(db, me, "confirm_swap", { p_trade_id: tradeId });
-    const reviews = await db.query<{ rating: number }>(
-      "select rating from public.reviews where trade_id = $1 and reviewee_id = $2",
-      [tradeId, me],
-    );
-    expect(reviews.rows).toEqual([{ rating: 5 }]);
-    const chat = (await messages(offerId)).map((m) => m.body);
-    expect(chat.indexOf("Swap complete! The items are now in each other's collections.")).toBeLessThan(
-      chat.findIndex((b) => b.endsWith("left a review.")),
-    );
-
-    s = await steps(me);
+    const s = await steps(me);
     expect(s.swaps_done).toBe(1);
-    expect(s.real_swaps).toBe(0); // that was a practice trader
-    expect(s.review_trade_id).toBe(tradeId);
-    expect(s.confirm_trade_id).toBeNull();
-
-    // The demo trader put what it received back up for trade.
-    const relisted = await db.query<{ for_trade: boolean }>(
-      `select l.for_trade from public.listing_transfers t join public.listings l on l.id = t.listing_id
-       where t.trade_id = $1 and t.from_user = $2`,
-      [tradeId, me],
-    );
-    expect(relisted.rows.every((r) => r.for_trade)).toBe(true);
-  });
-});
-
-describe("demo traders react instantly", () => {
-  it("accept a balanced offer and confirm their side", async () => {
-    const me = await member();
-    const theirs = await demoItem("uncommon", "sealed"); // 2 points
-    const mine = await listing(me, "Balanced offer item", "uncommon", "like_new"); // 1.8 points
-    const offerId = await rpc<string>(db, me, "start_offer", { p_listing_id: theirs.id, p_listing_ids: [mine] });
-
-    const offer = await db.query<{ status: string }>("select status from public.offers where id = $1", [offerId]);
-    expect(offer.rows[0].status).toBe("accepted");
-    const trade = await db.query<{ recipient_confirmed_at: string | null }>(
-      "select recipient_confirmed_at from public.trades where offer_id = $1",
-      [offerId],
-    );
-    expect(trade.rows[0].recipient_confirmed_at).toBeTruthy();
-    expect((await messages(offerId)).some((m) => m.sender_id === theirs.owner_id && m.kind === "text")).toBe(true);
+    expect(s.real_swaps).toBe(0); // that was the practice trader
   });
 
-  it("counter a lopsided offer by asking for more of your items", async () => {
+  it("a lopsided offer gets a counter asking for more of your items", async () => {
     const me = await member();
-    const theirs = await demoItem("rare", "sealed"); // 4 points
+    const theirs = await practiceItem("rare", "sealed"); // 4 points
     const mine = await listing(me, "Lopsided A", "common", "like_new"); // 0.9 each
     for (const name of ["Lopsided B", "Lopsided C", "Lopsided D"]) await listing(me, name, "common", "like_new");
 
@@ -225,70 +180,62 @@ describe("demo traders react instantly", () => {
       [offerId],
     );
     expect(rows[0]).toEqual({ status: "pending", proposed_by: theirs.owner_id, items: 5 });
-
-    // Accepting their counter works and they've already confirmed.
-    const tradeId = await rpc<string>(db, me, "accept_offer", { p_offer_id: offerId });
-    const trade = await db.query<{ recipient_confirmed_at: string | null }>(
-      "select recipient_confirmed_at from public.trades where id = $1",
-      [tradeId],
-    );
-    expect(trade.rows[0].recipient_confirmed_at).toBeTruthy();
   });
 
-  it("reply in trade chats and direct messages", async () => {
+  it("an offer that can't be balanced is turned down with a short reason", async () => {
     const me = await member();
-    const theirs = await demoItem("rare", "sealed");
-    const mine = await listing(me, "Chatty item", "common", "well_loved");
+    const theirs = await practiceItem("secret", "sealed"); // 8 points
+    const mine = await listing(me, "Only item", "common", "well_loved"); // 0.5, nothing else to add
+    const offerId = await rpc<string>(db, me, "start_offer", { p_listing_id: theirs.id, p_listing_ids: [mine] });
+    const offer = await db.query<{ status: string; closed_reason: string }>(
+      "select status::text, closed_reason from public.offers where id = $1",
+      [offerId],
+    );
+    expect(offer.rows[0].status).toBe("declined");
+    expect(offer.rows[0].closed_reason).toMatch(/too uneven/);
+  });
+
+  it("never replies in trade chats or direct messages", async () => {
+    const me = await member();
+    const theirs = await practiceItem("common", "sealed");
+    const mine = await listing(me, "Chatty item", "common", "sealed"); // even, so the chat stays open
     const offerId = await rpc<string>(db, me, "start_offer", { p_listing_id: theirs.id, p_listing_ids: [mine] });
     await asUser(db, me, (tx) =>
       tx.query("insert into public.trade_messages (offer_id, sender_id, body) values ($1, $2, 'Hi!')", [offerId, me]),
     );
-    const chat = await messages(offerId);
-    expect(chat[chat.length - 1].sender_id).toBe(theirs.owner_id);
+    expect((await messages(offerId)).filter((m) => m.sender_id === theirs.owner_id && m.kind === "text")).toEqual([]);
 
     const thread = await rpc<string>(db, me, "start_direct_chat", { p_other: theirs.owner_id });
     await asUser(db, me, (tx) =>
       tx.query("insert into public.direct_messages (thread_id, sender_id, body) values ($1, $2, 'Hello')", [thread, me]),
     );
-    const dms = await db.query<{ sender_id: string }>(
-      "select sender_id from public.direct_messages where thread_id = $1 order by created_at",
-      [thread],
-    );
-    expect(dms.rows.map((r) => r.sender_id)).toEqual([me, theirs.owner_id]);
+    const dms = await db.query<{ sender_id: string }>("select sender_id from public.direct_messages where thread_id = $1", [thread]);
+    expect(dms.rows.map((r) => r.sender_id)).toEqual([me]);
   });
 });
 
 describe("experienced traders", () => {
-  it("start with a trading history, quietly (no notifications)", async () => {
+  it("get the badge and stats, but no fake trades, reviews or notifications", async () => {
     const me = await member("Expert");
     await db.query("select public._give_trading_history($1, $2)", [me, community]);
 
-    const { rows } = await db.query<{ trader_level: string; trades_completed: number; rating_count: number; bio: string }>(
-      "select trader_level, trades_completed, rating_count, bio from public.profiles where id = $1",
+    const { rows } = await db.query<{ trader_level: string; trades_completed: number; bio: string }>(
+      "select trader_level, trades_completed, bio from public.profiles where id = $1",
       [me],
     );
     expect(rows[0].trader_level).toBe("experienced");
     expect(rows[0].trades_completed).toBeGreaterThanOrEqual(6);
-    expect(rows[0].rating_count).toBeGreaterThanOrEqual(4);
     expect(rows[0].bio).toContain("Experienced");
 
-    const trades = await db.query<{ n: number }>(
-      "select count(*)::int as n from public.trades where status = 'completed' and recipient_id = $1",
-      [me],
-    );
-    expect(trades.rows[0].n).toBe(2);
-    const reviews = await db.query<{ n: number }>("select count(*)::int as n from public.reviews where reviewee_id = $1", [me]);
-    expect(reviews.rows[0].n).toBe(2);
-    const notes = await db.query<{ n: number }>("select count(*)::int as n from public.notifications where user_id = $1", [me]);
-    expect(notes.rows[0].n).toBe(0);
-
-    // Past swaps don't count as "done since opening your pack".
-    expect((await steps(me)).swaps_done).toBe(0);
+    const count = async (sql: string) => (await db.query<{ n: number }>(sql, [me])).rows[0].n;
+    expect(await count("select count(*)::int as n from public.trades where sender_id = $1 or recipient_id = $1")).toBe(0);
+    expect(await count("select count(*)::int as n from public.reviews where reviewee_id = $1")).toBe(0);
+    expect(await count("select count(*)::int as n from public.notifications where user_id = $1")).toBe(0);
   });
 });
 
-describe("adding demo activity to another room", () => {
-  it("adds demo traders and live events once", async () => {
+describe("adding the live events to another room", () => {
+  it("adds 3 empty events once, and nothing fake", async () => {
     const me = await createUser(db);
     const { rows } = await db.query<{ id: string }>("select id from public.communities where slug = 'enamel-pins'");
     const pins = rows[0].id;
@@ -296,14 +243,22 @@ describe("adding demo activity to another room", () => {
     await expect(rpc(db, me, "add_demo_activity", { p_community_id: pins })).rejects.toThrow(/Join the community/);
     await db.query("insert into public.community_members (community_id, user_id) values ($1, $2)", [pins, me]);
 
+    const before = await visiblePracticeItems();
     expect(await rpc<number>(db, me, "add_demo_activity", { p_community_id: pins })).toBe(3);
     expect(await rpc<number>(db, me, "add_demo_activity", { p_community_id: pins })).toBe(0);
+    expect(await visiblePracticeItems()).toBe(before);
 
-    const live = await db.query<{ n: number }>(
-      "select count(*)::int as n from public.events where community_id = $1 and status = 'live'",
+    const ev = await db.query<{ live: number; entries: number }>(
+      `select count(*) filter (where status = 'live')::int as live,
+              (select count(*) from public.event_entries x join public.events e2 on e2.id = x.event_id where e2.community_id = $1)::int as entries
+       from public.events where community_id = $1`,
       [pins],
     );
-    expect(live.rows[0].n).toBe(2);
+    expect(ev.rows[0]).toEqual({ live: 2, entries: 0 });
+    const members = await db.query<{ user_id: string }>("select user_id from public.community_members where community_id = $1", [
+      pins,
+    ]);
+    expect(members.rows.map((r) => r.user_id)).toEqual([me]);
   });
 
   it("keeps the act-as-someone-else functions away from app users", async () => {
@@ -312,37 +267,10 @@ describe("adding demo activity to another room", () => {
       "select public._accept_offer_as(gen_random_uuid(), gen_random_uuid())",
       "select public._confirm_swap_as(gen_random_uuid(), gen_random_uuid())",
       "select public._give_trading_history(gen_random_uuid(), gen_random_uuid())",
+      "select public._reset_practice_items()",
       "select public.seed_demo_history()",
     ]) {
       await expect(asUser(db, me, (tx) => tx.query(sql))).rejects.toThrow(/permission denied/);
     }
-  });
-});
-
-describe("members are real people only (0014)", () => {
-  it("the practice trader isn't a member of any room or 'going' to any event", async () => {
-    const { rows } = await db.query<{ members: number; going: number }>(
-      `select (select count(*) from public.community_members m join public.profiles p on p.id = m.user_id where p.is_demo)::int as members,
-              (select count(*) from public.event_rsvps r join public.profiles p on p.id = r.user_id where p.is_demo)::int as going`,
-    );
-    expect(rows[0]).toEqual({ members: 0, going: 0 });
-  });
-
-  it("adding practice activity to a room still works, without adding the practice trader as a member", async () => {
-    const me = await createUser(db);
-    const { rows } = await db.query<{ id: string }>("select id from public.communities where slug = 'keychains'");
-    await db.query("insert into public.community_members (community_id, user_id) values ($1, $2)", [rows[0].id, me]);
-    expect(await rpc<number>(db, me, "add_demo_activity", { p_community_id: rows[0].id })).toBe(3);
-    const members = await db.query<{ user_id: string }>("select user_id from public.community_members where community_id = $1", [
-      rows[0].id,
-    ]);
-    expect(members.rows.map((r) => r.user_id)).toEqual([me]);
-    // ...and the practice trader still has items to trade there.
-    const items = await db.query<{ n: number }>(
-      `select count(*)::int as n from public.listings l join public.profiles p on p.id = l.owner_id
-       where p.is_demo and l.community_id = $1 and l.for_trade`,
-      [rows[0].id],
-    );
-    expect(items.rows[0].n).toBeGreaterThanOrEqual(3);
   });
 });

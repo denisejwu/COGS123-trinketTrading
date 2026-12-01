@@ -93,3 +93,35 @@ export async function rpc<T = unknown>(
     return result.rows[0]?.result as T;
   });
 }
+
+/**
+ * A finished swap between a person and the practice trader. The PERSON
+ * starts it (the practice trader never does): they offer one of their items
+ * for the practice trader's one item, made even so it gets accepted. Opens
+ * a starter pack first if the person has nothing to trade.
+ */
+export async function swapWithPracticeTrader(db: Db, userId: string, communityId: string) {
+  const mineSql = `select id, rarity::text as rarity, condition::text as condition from public.listings
+                   where owner_id = $1 and for_trade and status = 'available' order by created_at limit 1`;
+  let mine = (await db.query<{ id: string; rarity: string; condition: string }>(mineSql, [userId])).rows[0];
+  if (!mine) {
+    await rpc(db, userId, "claim_starter_pack", { p_community_id: communityId });
+    mine = (await db.query<{ id: string; rarity: string; condition: string }>(mineSql, [userId])).rows[0];
+  }
+  const bot = (
+    await db.query<{ id: string; owner_id: string }>(
+      `select l.id, l.owner_id from public.listings l join public.profiles p on p.id = l.owner_id
+       where p.is_demo and l.status = 'available' and l.for_trade and not l.is_private
+       order by l.created_at desc limit 1`,
+    )
+  ).rows[0];
+  // Make it an even swap so the practice trader accepts it.
+  await db.query(
+    "update public.listings set rarity = $1::public.listing_rarity, condition = $2::public.listing_condition where id = $3",
+    [mine.rarity, mine.condition, bot.id],
+  );
+  const offerId = await rpc<string>(db, userId, "start_offer", { p_listing_id: bot.id, p_listing_ids: [mine.id] });
+  const tradeId = (await db.query<{ id: string }>("select id from public.trades where offer_id = $1", [offerId])).rows[0].id;
+  await rpc(db, userId, "confirm_swap", { p_trade_id: tradeId });
+  return { offerId, tradeId, bot: bot.owner_id, got: bot.id, gave: mine.id };
+}

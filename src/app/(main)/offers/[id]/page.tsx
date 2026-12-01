@@ -80,8 +80,8 @@ export default async function TradePage({ params }: PageProps<"/offers/[id]">) {
 
       {other.is_demo && pending && (
         <Notice tone="info">
-          <strong>{other.display_name} is a practice trader</strong> and answers instantly. Balanced offers get
-          accepted.
+          <strong>{other.display_name} is the practice trader</strong>, an example to try a trade with. Balanced
+          offers get accepted.
         </Notice>
       )}
 

@@ -8,15 +8,15 @@
 -- signs in again with a name.
 --
 -- It KEEPS: the 6 starter communities, the virtual trinket catalog, Mochi
--- (the one practice trader), and the starter events (reset to their
--- starting state, with fresh live events).
+-- (the one practice trader, with ONE example item), and the starter
+-- events (reset to their starting state, with fresh, empty live events).
 --
 -- Safe to run as often as you like. Nothing here can be undone.
 -- =====================================================================
 begin;
 
 -- Needs the latest database update first (0013: one practice trader;
--- 0014: members are real people only).
+-- 0014: members are real people only; 0015: live users only).
 -- If it's missing, stop here and change nothing.
 do $$
 begin
@@ -25,6 +25,9 @@ begin
     where n.nspname = 'public' and p.proname = 'add_demo_activity' and p.prosrc like '%< 6 then%'
   ) or not exists (
     select 1 from pg_trigger where tgname = 'community_members_real_people_only'
+  ) or exists (
+    select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.proname = 'claim_starter_pack' and p.prosrc like '%_start_offer_as%'
   ) then
     raise exception 'Run supabase/update.sql first (the latest database update), then run this file again. Nothing was changed.';
   end if;
@@ -94,27 +97,17 @@ update public.events
        starts_at = case when title = 'Meet & Trade Party' then now() + interval '1 hour' else starts_at end
  where created_by is null;
 
--- ...and make sure the practice trader still has items to trade.
-do $$
-declare
-  v_bb uuid := (select id from public.communities where slug = 'blind-boxes');
-  v_bot uuid;
-begin
-  for v_bot in select id from public.profiles where is_demo loop
-    while (select count(*) from public.listings l
-           where l.owner_id = v_bot and l.status = 'available' and l.for_trade) < 8 loop
-      perform public._demo_listing(v_bot, v_bb,
-        (array['common', 'common', 'uncommon'])[1 + floor(random() * 3)::int]::public.listing_rarity, true);
-    end loop;
-  end loop;
-end;
-$$;
+-- ...and the practice trader keeps exactly ONE item (see 0015).
+select public._reset_practice_items();
 
--- Live Swap Meet, live Showcase Contest and a Mystery Swap in Blind Boxes.
+-- Live Swap Meet, live Showcase Contest and a Mystery Swap in Blind Boxes
+-- (empty: real people bring the items).
 select public.add_demo_activity((select id from public.communities where slug = 'blind-boxes'));
 
 commit;
 
--- What's left (should be 0 real people and 1 practice trader):
-select count(*) filter (where not is_demo) as real_people, count(*) filter (where is_demo) as practice_traders
+-- What's left (should be 0 real people, 1 practice trader, 1 practice item):
+select count(*) filter (where not is_demo) as real_people,
+       count(*) filter (where is_demo) as practice_traders,
+       (select count(*) from public.listings l join public.profiles p on p.id = l.owner_id where p.is_demo) as practice_items
 from public.profiles;

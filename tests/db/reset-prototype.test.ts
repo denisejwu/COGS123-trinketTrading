@@ -3,7 +3,7 @@
  */
 import { readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
-import { createTestDb, createUser, asUser, rpc } from "./harness";
+import { createTestDb, createUser, asUser, rpc, swapWithPracticeTrader } from "./harness";
 
 describe("reset-prototype.sql", () => {
   it("removes every real person and their stuff, and keeps the practice world ready", async () => {
@@ -16,12 +16,7 @@ describe("reset-prototype.sql", () => {
     const b = await createUser(db, { display_name: "Ben" });
     await rpc(db, a, "claim_starter_pack", { p_community_id: bb });
     await rpc(db, b, "claim_starter_pack", { p_community_id: bb });
-    const welcome = await db.query<{ id: string }>(
-      "select id from public.offers where recipient_id = $1 and status = 'pending'",
-      [a],
-    );
-    const tradeId = await rpc<string>(db, a, "accept_offer", { p_offer_id: welcome.rows[0].id });
-    await rpc(db, a, "confirm_swap", { p_trade_id: tradeId });
+    await swapWithPracticeTrader(db, a, bb);
     await asUser(db, a, (tx) =>
       tx.query("insert into public.room_messages (community_id, sender_id, body) values ($1, $2, 'hi all')", [bb, a]),
     );
@@ -72,12 +67,14 @@ describe("reset-prototype.sql", () => {
     expect(await count("select count(*)::int as n from public.communities where created_by is not null")).toBe(0);
     expect(await count("select count(*)::int as n from public.communities")).toBe(6);
 
-    // The practice world is ready: Mochi with items, fresh events.
+    // The practice world is ready: Mochi with exactly ONE item, fresh empty events.
     expect(await count("select count(*)::int as n from public.profiles where is_demo")).toBe(1);
     expect(
+      await count("select count(*)::int as n from public.listings l join public.profiles p on p.id = l.owner_id where p.is_demo"),
+    ).toBe(1);
+    expect(
       await count(
-        `select count(*)::int as n from public.profiles p where p.is_demo and (select count(*) from public.listings l
-           where l.owner_id = p.id and l.status = 'available' and l.for_trade) < 8`,
+        "select count(*)::int as n from public.event_entries e join public.profiles p on p.id = e.user_id where p.is_demo",
       ),
     ).toBe(0);
     const events = await db.query<{ title: string; status: string }>(

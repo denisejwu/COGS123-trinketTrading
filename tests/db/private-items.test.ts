@@ -3,7 +3,7 @@
  * first, and you choose "Up for trade" or "Showcase" from there.
  */
 import { describe, it, expect, beforeAll } from "vitest";
-import { createTestDb, createUser, asUser, rpc, type Db } from "./harness";
+import { createTestDb, createUser, asUser, rpc, swapWithPracticeTrader as practiceSwap, type Db } from "./harness";
 
 let db: Db;
 let community: string;
@@ -14,23 +14,11 @@ beforeAll(async () => {
   community = rows[0].id;
 });
 
-/** Opens a pack, accepts the welcome offer and confirms: one finished swap. */
+/** A new person makes (and finishes) a trade with the practice trader. */
 async function swapWithPracticeTrader(name: string) {
   const me = await createUser(db, { display_name: name });
-  await rpc(db, me, "claim_starter_pack", { p_community_id: community });
-  const { rows } = await db.query<{ id: string; sender_id: string }>(
-    "select id, sender_id from public.offers where recipient_id = $1 and status = 'pending'",
-    [me],
-  );
-  const tradeId = await rpc<string>(db, me, "accept_offer", { p_offer_id: rows[0].id });
-  await rpc(db, me, "confirm_swap", { p_trade_id: tradeId });
-  const moved = await db.query<{ listing_id: string; to_user: string }>(
-    "select listing_id, to_user from public.listing_transfers where trade_id = $1",
-    [tradeId],
-  );
-  const got = moved.rows.find((r) => r.to_user === me)!.listing_id;
-  const gave = moved.rows.find((r) => r.to_user !== me)!.listing_id;
-  return { me, bot: rows[0].sender_id, got, gave };
+  const swap = await practiceSwap(db, me, community);
+  return { me, bot: swap.bot, got: swap.got, gave: swap.gave };
 }
 
 async function canSee(userId: string, listingId: string) {

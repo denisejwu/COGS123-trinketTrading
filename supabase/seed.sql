@@ -101,9 +101,9 @@ on conflict (slug) do nothing;
 -- CATALOG:END
 
 -- ---- The practice trader and live events --------------------------------
--- Mochi, the one practice trader (with items to trade), plus a live Swap
--- Meet, a live Showcase Contest and a Mystery Swap in Blind Boxes.
--- (Functions in 0009_demo_traders.sql, updated in 0013.) Safe to re-run.
+-- Mochi, the one practice trader (with ONE example item), plus a live Swap
+-- Meet, a live Showcase Contest and a Mystery Swap in Blind Boxes (empty).
+-- (Functions in 0009, updated in 0013 and 0015.) Safe to re-run.
 select public.seed_demo_history();
 select public.add_demo_activity((select id from public.communities where slug = 'blind-boxes'));
 

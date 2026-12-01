@@ -47,7 +47,7 @@ function nextAction(s: NextSteps): Action {
   if (s.swaps_done === 0) {
     return {
       title: "Complete a trade",
-      body: "Find an item you like and tap “Make an offer”. Practice traders answer instantly.",
+      body: "Find an item you like in the room and tap “Make an offer”.",
       href: room,
       button: "Browse items",
     };
@@ -146,7 +146,7 @@ export function NextStepCard({ steps }: { steps: NextSteps }) {
           </li>
         </ol>
         <p className="mt-2 text-muted">
-          Traders with the <strong>Practice trader</strong> badge answer instantly, so you can try it on your own.
+          The one <strong>Practice trader</strong> is just an example. Trade with the real people in your room!
         </p>
       </details>
     </section>

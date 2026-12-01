@@ -60,11 +60,11 @@ export async function CommunityEvents({
           <input type="hidden" name="community_id" value={communityId} />
           <input type="hidden" name="slug" value={communitySlug} />
           <p className="flex-1 text-sm text-muted">
-            <strong className="text-navy">Testing on your own?</strong> Add practice traders and a live Swap Meet,
-            Showcase Contest and Mystery Swap to this room.
+            <strong className="text-navy">No events yet?</strong> Add a live Swap Meet, Showcase Contest and Mystery
+            Swap to this room.
           </p>
           <SubmitButton variant="secondary" pendingText="Adding…">
-            Add practice activity
+            Add live events
           </SubmitButton>
         </form>
       )}
