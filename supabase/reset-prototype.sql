@@ -15,6 +15,22 @@
 -- =====================================================================
 begin;
 
+-- No notifications while we clear things out (see notify() in 0009).
+select set_config('popswap.quiet', 'on', true);
+
+-- 0) Every offer (and its trade, chat and reviews) that involves a real
+--    person. Removing these FIRST matters: deleting someone's items
+--    automatically closes open offers on them, and if the person who
+--    made the offer was already deleted, that would fail.
+delete from public.offers o
+ where not public.is_demo(o.sender_id) or not public.is_demo(o.recipient_id);
+
+-- ...then real people's items (one step at a time, so the order the
+-- database would otherwise pick can't trip anything up).
+delete from public.listings l
+ using public.profiles p
+ where l.owner_id = p.id and not p.is_demo;
+
 -- 1) Events and communities that real people created.
 delete from public.events e
  using public.profiles p
