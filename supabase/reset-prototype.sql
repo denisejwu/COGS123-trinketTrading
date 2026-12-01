@@ -15,15 +15,18 @@
 -- =====================================================================
 begin;
 
--- Needs the latest database update first (one practice trader, 0013).
+-- Needs the latest database update first (0013: one practice trader;
+-- 0014: members are real people only).
 -- If it's missing, stop here and change nothing.
 do $$
 begin
   if exists (
     select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and p.proname = 'add_demo_activity' and p.prosrc like '%< 6 then%'
+  ) or not exists (
+    select 1 from pg_trigger where tgname = 'community_members_real_people_only'
   ) then
-    raise exception 'Run supabase/update.sql first (it keeps just one practice trader), then run this file again. Nothing was changed.';
+    raise exception 'Run supabase/update.sql first (the latest database update), then run this file again. Nothing was changed.';
   end if;
 end;
 $$;
@@ -38,6 +41,10 @@ delete from public.offers o
 delete from public.listings
  where owner_id in (select id from public.profiles where is_demo and id <> 'd0000000-0000-4000-8000-000000000001');
 delete from public.profiles where is_demo and id <> 'd0000000-0000-4000-8000-000000000001';
+
+-- Members and "going" lists are real people only (see 0014).
+delete from public.community_members m using public.profiles p where p.id = m.user_id and p.is_demo;
+delete from public.event_rsvps r using public.profiles p where p.id = r.user_id and p.is_demo;
 
 -- 0) Every offer (and its trade, chat and reviews) that involves a real
 --    person. Removing these FIRST matters: deleting someone's items

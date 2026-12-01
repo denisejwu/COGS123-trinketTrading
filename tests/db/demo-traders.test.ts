@@ -318,3 +318,31 @@ describe("adding demo activity to another room", () => {
     }
   });
 });
+
+describe("members are real people only (0014)", () => {
+  it("the practice trader isn't a member of any room or 'going' to any event", async () => {
+    const { rows } = await db.query<{ members: number; going: number }>(
+      `select (select count(*) from public.community_members m join public.profiles p on p.id = m.user_id where p.is_demo)::int as members,
+              (select count(*) from public.event_rsvps r join public.profiles p on p.id = r.user_id where p.is_demo)::int as going`,
+    );
+    expect(rows[0]).toEqual({ members: 0, going: 0 });
+  });
+
+  it("adding practice activity to a room still works, without adding the practice trader as a member", async () => {
+    const me = await createUser(db);
+    const { rows } = await db.query<{ id: string }>("select id from public.communities where slug = 'keychains'");
+    await db.query("insert into public.community_members (community_id, user_id) values ($1, $2)", [rows[0].id, me]);
+    expect(await rpc<number>(db, me, "add_demo_activity", { p_community_id: rows[0].id })).toBe(3);
+    const members = await db.query<{ user_id: string }>("select user_id from public.community_members where community_id = $1", [
+      rows[0].id,
+    ]);
+    expect(members.rows.map((r) => r.user_id)).toEqual([me]);
+    // ...and the practice trader still has items to trade there.
+    const items = await db.query<{ n: number }>(
+      `select count(*)::int as n from public.listings l join public.profiles p on p.id = l.owner_id
+       where p.is_demo and l.community_id = $1 and l.for_trade`,
+      [rows[0].id],
+    );
+    expect(items.rows[0].n).toBeGreaterThanOrEqual(3);
+  });
+});
