@@ -7,9 +7,9 @@
 -- they created, notifications, reports. Everyone (including HOST) just
 -- signs in again with a name.
 --
--- It KEEPS: the 6 starter communities, the virtual trinket catalog, the
--- practice traders with their example trades, and the starter events
--- (reset to their starting state, with fresh live events).
+-- It KEEPS: the 6 starter communities, the virtual trinket catalog, Mochi
+-- (the one practice trader), and the starter events (reset to their
+-- starting state, with fresh live events).
 --
 -- Safe to run as often as you like. Nothing here can be undone.
 -- =====================================================================
@@ -66,7 +66,7 @@ update public.events
        starts_at = case when title = 'Meet & Trade Party' then now() + interval '1 hour' else starts_at end
  where created_by is null;
 
--- ...and make sure every practice trader still has items to trade.
+-- ...and make sure the practice trader still has items to trade.
 do $$
 declare
   v_bb uuid := (select id from public.communities where slug = 'blind-boxes');
@@ -74,7 +74,7 @@ declare
 begin
   for v_bot in select id from public.profiles where is_demo loop
     while (select count(*) from public.listings l
-           where l.owner_id = v_bot and l.status = 'available' and l.for_trade) < 5 loop
+           where l.owner_id = v_bot and l.status = 'available' and l.for_trade) < 8 loop
       perform public._demo_listing(v_bot, v_bb,
         (array['common', 'common', 'uncommon'])[1 + floor(random() * 3)::int]::public.listing_rarity, true);
     end loop;
@@ -87,6 +87,6 @@ select public.add_demo_activity((select id from public.communities where slug = 
 
 commit;
 
--- What's left (should be 0 real people):
+-- What's left (should be 0 real people and 1 practice trader):
 select count(*) filter (where not is_demo) as real_people, count(*) filter (where is_demo) as practice_traders
 from public.profiles;

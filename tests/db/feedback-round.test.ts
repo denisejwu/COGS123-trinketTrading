@@ -190,8 +190,16 @@ describe("trade matches", () => {
 describe("swaps like this", () => {
   it("finds finished trades that included the same item first", async () => {
     const me = await createUser(db);
+    await rpc(db, me, "claim_starter_pack", { p_community_id: blindBoxes });
+    const welcome = await db.query<{ id: string }>(
+      "select id from public.offers where recipient_id = $1 and status = 'pending'",
+      [me],
+    );
+    const tradeId = await rpc<string>(db, me, "accept_offer", { p_offer_id: welcome.rows[0].id });
+    await rpc(db, me, "confirm_swap", { p_trade_id: tradeId });
     const { rows } = await db.query<{ listing_id: string; trade_id: string }>(
-      "select listing_id, trade_id from public.listing_transfers order by created_at limit 1",
+      "select listing_id, trade_id from public.listing_transfers where trade_id = $1 limit 1",
+      [tradeId],
     );
     const { rows: swaps } = await asUser(db, me, (tx) =>
       tx.query<{ trade_id: string }>("select * from public.swaps_like($1, 4)", [rows[0].listing_id]),

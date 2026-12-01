@@ -8,9 +8,10 @@ import { HomeView, type ActiveSwap, type CommunityFeed, type FeedPost, type Trad
 
 /** How many of your rooms get a feed card on Home. */
 const FEED_ROOMS = 3;
-/** Practice traders only appear as examples: 1 suggested trade, 2 new items... */
+/** The practice trader only appears as 1 example suggested trade... */
 const PRACTICE_MATCH_EXAMPLES = 1;
-const PRACTICE_NEW_ITEM_EXAMPLES = 2;
+/** ..."New in the room" shows real people only. */
+const PRACTICE_NEW_ITEM_EXAMPLES = 0;
 /** ...while real people's items fill the rest, as people join. */
 const MAX_REAL_MATCHES = 6;
 const MAX_REAL_NEW_ITEMS = 8;

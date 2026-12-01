@@ -302,9 +302,6 @@ function CommunityFeedCard({ feed }: { feed: CommunityFeed }) {
         {feed.listings.length > 0 ? (
           <div className="space-y-2">
             <p className="text-xs font-extrabold uppercase tracking-wide text-muted">New in the room</p>
-            {feed.listings.every((l) => l.owner.is_demo) && (
-              <p className="text-xs text-muted">Examples from practice traders. New people&apos;s items appear here as they join.</p>
-            )}
             <ul className="-mx-3 flex gap-3 overflow-x-auto px-3 pb-1">
               {feed.listings.map((listing) => (
                 <li key={listing.id} className="w-36 shrink-0">
@@ -314,7 +311,7 @@ function CommunityFeedCard({ feed }: { feed: CommunityFeed }) {
             </ul>
           </div>
         ) : (
-          <p className="text-sm text-muted">No items up for trade here yet.</p>
+          <p className="text-sm text-muted">New people&apos;s items show up here as they join and open their boxes.</p>
         )}
       </div>
     </article>

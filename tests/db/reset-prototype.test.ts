@@ -72,13 +72,12 @@ describe("reset-prototype.sql", () => {
     expect(await count("select count(*)::int as n from public.communities where created_by is not null")).toBe(0);
     expect(await count("select count(*)::int as n from public.communities")).toBe(6);
 
-    // The practice world is ready: example trades, items, fresh events.
-    expect(await count("select count(*)::int as n from public.profiles where is_demo")).toBe(10);
-    expect(await count("select count(*)::int as n from public.trades where status = 'completed'")).toBeGreaterThanOrEqual(12);
+    // The practice world is ready: Mochi with items, fresh events.
+    expect(await count("select count(*)::int as n from public.profiles where is_demo")).toBe(1);
     expect(
       await count(
         `select count(*)::int as n from public.profiles p where p.is_demo and (select count(*) from public.listings l
-           where l.owner_id = p.id and l.status = 'available' and l.for_trade) < 5`,
+           where l.owner_id = p.id and l.status = 'available' and l.for_trade) < 8`,
       ),
     ).toBe(0);
     const events = await db.query<{ title: string; status: string }>(

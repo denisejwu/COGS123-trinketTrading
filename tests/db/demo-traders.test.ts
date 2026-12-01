@@ -58,11 +58,14 @@ async function listing(userId: string, title: string, rarity: string, condition 
 
 /** A demo trader's item set to exactly this rarity/condition. */
 async function demoItem(rarity: string, condition = "sealed") {
+  // A fresh item for the practice trader, so other tests' offers can't get in the way.
+  const made = await db.query<{ id: string }>(
+    "select public._demo_listing((select id from public.profiles where is_demo limit 1), $1, 'common', true) as id",
+    [community],
+  );
   const { rows } = await db.query<{ id: string; owner_id: string }>(
-    `select l.id, l.owner_id from public.listings l join public.profiles p on p.id = l.owner_id
-     where p.is_demo and l.status = 'available' and l.for_trade
-       and not exists (select 1 from public.offer_items oi where oi.listing_id = l.id)
-     order by l.created_at limit 1`,
+    "select id, owner_id from public.listings where id = $1",
+    [made.rows[0].id],
   );
   await db.query("update public.listings set rarity = $1, condition = $2 where id = $3", [rarity, condition, rows[0].id]);
   return rows[0];
@@ -77,7 +80,7 @@ async function messages(offerId: string) {
 }
 
 describe("seeded prototype world", () => {
-  it("has 10 experienced demo traders with items to trade", async () => {
+  it("has ONE practice trader, Mochi, with plenty of items to trade", async () => {
     const { rows } = await db.query<{ n: number; experienced: number; with_items: number }>(
       `select count(*)::int as n,
               count(*) filter (where trader_level = 'experienced')::int as experienced,
@@ -86,21 +89,34 @@ describe("seeded prototype world", () => {
               ))::int as with_items
        from public.profiles p where p.is_demo`,
     );
-    expect(rows[0]).toEqual({ n: 10, experienced: 10, with_items: 10 });
+    expect(rows[0]).toEqual({ n: 1, experienced: 1, with_items: 1 });
+    const mochi = await db.query<{ username: string; items: number }>(
+      `select p.username, (select count(*) from public.listings l
+         where l.owner_id = p.id and l.for_trade and l.status = 'available')::int as items
+       from public.profiles p where p.is_demo`,
+    );
+    expect(mochi.rows[0].username).toBe("mochi_trades");
+    expect(mochi.rows[0].items).toBeGreaterThanOrEqual(8);
   });
 
-  it("has 12 example trades that already happened, with journeys and reviews", async () => {
-    const user = await member();
-    const { rows } = await asUser(db, user, (tx) =>
-      tx.query<{ a_name: string; b_name: string; a_item_title: string; stars: string }>(
-        "select * from public.recent_swaps(null, 30)",
-      ),
+  it("gives 30 people opening boxes at once welcome offers on DIFFERENT practice items", async () => {
+    const people: string[] = [];
+    for (let i = 0; i < 30; i++) {
+      const id = await createUser(db, { display_name: `Crowd ${i}` });
+      await rpc(db, id, "claim_starter_pack", { p_community_id: community });
+      people.push(id);
+    }
+    const { rows } = await db.query<{ listing_id: string }>(
+      `select oi.listing_id
+       from public.offers o
+       join public.offer_items oi on oi.round_id = o.current_round_id
+       join public.listings l on l.id = oi.listing_id
+       join public.profiles p on p.id = l.owner_id
+       where o.status = 'pending' and p.is_demo and o.recipient_id = any ($1)`,
+      [people],
     );
-    expect(rows.length).toBe(12);
-    expect(rows.every((r) => r.a_name && r.b_name && r.a_item_title && Number(r.stars) >= 4)).toBe(true);
-
-    const journeys = await db.query<{ n: number }>("select count(*)::int as n from public.listing_transfers");
-    expect(journeys.rows[0].n).toBeGreaterThanOrEqual(24);
+    expect(rows.length).toBe(30); // everyone got one
+    expect(new Set(rows.map((r) => r.listing_id)).size).toBe(30); // all different items
   });
 
   it("has a live swap meet, a live contest and a mystery swap in Blind Boxes", async () => {
@@ -117,7 +133,7 @@ describe("seeded prototype world", () => {
       "showcase_contest:live",
       "swap_meet:live",
     ]);
-    expect(rows.every((r) => r.entries >= 3)).toBe(true);
+    expect(rows.every((r) => r.entries >= 1)).toBe(true);
   });
 });
 
