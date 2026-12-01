@@ -1,5 +1,6 @@
 import type { NextSteps } from "@/components/NextStepCard";
 import { requireProfile } from "@/lib/auth";
+import { realPeopleFirst } from "@/lib/practice";
 import { isHostAccount } from "@/lib/host";
 import { EVENT_SUMMARY_SELECT, sortEvents, type EventSummary } from "@/lib/events";
 import { LISTING_CARD_SELECT, type ListingCardData } from "@/lib/listings";
@@ -15,22 +16,6 @@ const PRACTICE_NEW_ITEM_EXAMPLES = 0;
 /** ...while real people's items fill the rest, as people join. */
 const MAX_REAL_MATCHES = 6;
 const MAX_REAL_NEW_ITEMS = 8;
-
-/**
- * Real people's items first (up to `maxReal`), then a few practice
- * trader items as examples (up to `maxPractice`). As more people join and
- * open their boxes, their items take over these sections.
- */
-function realPeopleFirst<T>(
-  items: T[],
-  isPractice: (item: T) => boolean,
-  maxReal: number,
-  maxPractice: number,
-) {
-  const real = items.filter((item) => !isPractice(item)).slice(0, maxReal);
-  const practice = items.filter(isPractice).slice(0, maxPractice);
-  return [...real, ...practice];
-}
 
 /**
  * Home page: your next step, your swaps, what's happening in your

@@ -20,6 +20,7 @@ import { EVENT_STATUS_LABEL, EVENT_TYPES } from "@/lib/event-types";
 import { getEvent, type EventDetail } from "@/lib/events";
 import { UUID_PATTERN } from "@/lib/listings";
 import { getTradeableItems } from "@/lib/negotiations";
+import { realPeopleFirst } from "@/lib/practice";
 import { publicImageUrl } from "@/lib/storage";
 import { createClient } from "@/lib/supabase/server";
 import { joinCommunity } from "../../c/[slug]/actions";
@@ -656,16 +657,18 @@ function UnboxingFeed({ event, myId }: { event: EventDetail; myId: string }) {
 // Swap meet / themed day: the shared table of items to trade.
 function ItemTable({ event, myId }: { event: EventDetail; myId: string }) {
   const title = event.type === "theme_day" ? "The themed shelf" : "On the table";
+  // Real people's items first; the practice trader shows up at most once.
+  const entries = realPeopleFirst(event.entries, (e) => Boolean(e.listing?.owner.is_demo));
   return (
     <section aria-labelledby="table-heading" className="space-y-3">
       <h2 id="table-heading" className="text-lg font-extrabold">
-        {title} ({event.entries.length})
+        {title} ({entries.length})
       </h2>
-      {event.entries.length === 0 ? (
+      {entries.length === 0 ? (
         <Notice tone="info">Nothing here yet. Add one of your tradeable items!</Notice>
       ) : (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          {event.entries.map((entry) => {
+          {entries.map((entry) => {
             const canOffer =
               entry.user_id !== myId && entry.listing && entry.listing.status === "available" && entry.listing.for_trade;
             return (

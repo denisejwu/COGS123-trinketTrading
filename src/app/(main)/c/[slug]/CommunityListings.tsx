@@ -11,6 +11,7 @@ import {
   LISTING_CARD_SELECT_OWNER_FILTER,
   type ListingCardData,
 } from "@/lib/listings";
+import { realPeopleFirst } from "@/lib/practice";
 import { createClient } from "@/lib/supabase/server";
 
 type SearchParams = Record<string, string | string[] | undefined>;
@@ -46,7 +47,7 @@ export async function CommunityListings({
     .eq("community_id", communityId)
     .eq("status", "available")
     .order("created_at", { ascending: false })
-    .limit(60);
+    .limit(200);
   if (!includeShowcase) query = query.eq("for_trade", true);
   if (condition) query = query.eq("condition", condition as ListingCardData["condition"]);
   if (search) query = query.ilike("title", `%${escapeLike(search)}%`);
@@ -55,7 +56,8 @@ export async function CommunityListings({
 
   const { data, error } = await query;
   if (error) throw new Error(`Couldn't load listings: ${error.message}`);
-  const listings = (data ?? []) as unknown as ListingCardData[];
+  // Real people's items first; the practice trader shows up at most once.
+  const listings = realPeopleFirst((data ?? []) as unknown as ListingCardData[], (l) => Boolean(l.owner.is_demo), 60);
 
   return (
     <div className="space-y-5">
