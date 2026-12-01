@@ -72,7 +72,11 @@ export async function updateSession(request: NextRequest) {
     return redirectKeepingCookies(loginUrl, response);
   }
 
-  if (isLoggedIn && LOGGED_OUT_ONLY.includes(pathname)) {
+  // Logged-in people don't need /login, so send them home... unless they
+  // were just sent here because their account is gone (after a reset):
+  // then show the login page, so it can never bounce back and forth.
+  const accountGone = request.nextUrl.searchParams.get("message") === "account-gone";
+  if (isLoggedIn && LOGGED_OUT_ONLY.includes(pathname) && !accountGone) {
     const homeUrl = request.nextUrl.clone();
     homeUrl.pathname = "/";
     homeUrl.search = "";

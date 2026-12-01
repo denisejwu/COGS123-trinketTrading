@@ -23,8 +23,10 @@ export async function GET(request: NextRequest) {
 
   const response = NextResponse.redirect(new URL("/login?message=account-gone", request.url));
   // Make sure every Supabase login cookie is cleared from this browser.
+  // path "/" matters: without it the browser only clears the cookie for
+  // /auth, and the old sign-in stays everywhere else.
   for (const cookie of request.cookies.getAll()) {
-    if (cookie.name.startsWith("sb-")) response.cookies.delete(cookie.name);
+    if (cookie.name.startsWith("sb-")) response.cookies.set(cookie.name, "", { path: "/", maxAge: 0 });
   }
   return response;
 }
