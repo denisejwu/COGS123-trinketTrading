@@ -540,7 +540,9 @@ function MysteryPool({ event, myId }: { event: EventDetail; myId: string }) {
 // ===========================================================================
 // Showcase contest: a leaderboard with one vote per person.
 function ContestBoard({ event, myId }: { event: EventDetail; myId: string }) {
-  const ranked = [...event.entries].sort((a, b) => b.votes - a.votes);
+  // The practice trader's entry is only an example: it isn't ranked and can't win.
+  const ranked = event.entries.filter((e) => !isExample(e)).sort((a, b) => b.votes - a.votes);
+  const examples = event.entries.filter(isExample).slice(0, 1);
   const top = ranked[0]?.votes ?? 0;
 
   return (
@@ -602,7 +604,30 @@ function ContestBoard({ event, myId }: { event: EventDetail; myId: string }) {
           })}
         </ol>
       )}
+      {examples.map((entry) => (
+        <ExampleEntry key={entry.id} entry={entry} />
+      ))}
     </section>
+  );
+}
+
+/** Is this entry the practice trader's example item? */
+function isExample(entry: EventDetail["entries"][number]) {
+  return Boolean(entry.listing?.owner.is_demo);
+}
+
+/** The practice trader's example: shown so people see what an entry looks like. */
+function ExampleEntry({ entry }: { entry: EventDetail["entries"][number] }) {
+  return (
+    <div className="flex items-center gap-3 rounded-3xl border border-dashed border-line bg-card p-3">
+      <div className="w-24 shrink-0">{entry.listing && <ListingTile listing={entry.listing} />}</div>
+      <div className="min-w-0 space-y-1">
+        <span className="inline-block rounded-full bg-cream px-2 py-0.5 text-xs font-extrabold text-muted">Example</span>
+        <p className="text-sm text-muted">
+          From the practice trader, just to show what an entry looks like. It stays with them and can&apos;t win.
+        </p>
+      </div>
+    </div>
   );
 }
 
@@ -657,20 +682,26 @@ function UnboxingFeed({ event, myId }: { event: EventDetail; myId: string }) {
 // Swap meet / themed day: the shared table of items to trade.
 function ItemTable({ event, myId }: { event: EventDetail; myId: string }) {
   const title = event.type === "theme_day" ? "The themed shelf" : "On the table";
-  // Real people's items first; the practice trader shows up at most once.
-  const entries = realPeopleFirst(event.entries, (e) => Boolean(e.listing?.owner.is_demo));
+  // Real people's items first; the practice trader's example at most once.
+  const entries = realPeopleFirst(event.entries, isExample);
+  const realCount = entries.filter((e) => !isExample(e)).length;
   return (
     <section aria-labelledby="table-heading" className="space-y-3">
       <h2 id="table-heading" className="text-lg font-extrabold">
-        {title} ({entries.length})
+        {title} ({realCount})
       </h2>
-      {entries.length === 0 ? (
-        <Notice tone="info">Nothing here yet. Add one of your tradeable items!</Notice>
-      ) : (
+      {realCount === 0 && <Notice tone="info">Nothing here yet. Add one of your tradeable items!</Notice>}
+      {entries.length > 0 && (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {entries.map((entry) => {
+            const example = isExample(entry);
+            // The example stays with the practice trader: no offers on it here.
             const canOffer =
-              entry.user_id !== myId && entry.listing && entry.listing.status === "available" && entry.listing.for_trade;
+              !example &&
+              entry.user_id !== myId &&
+              entry.listing &&
+              entry.listing.status === "available" &&
+              entry.listing.for_trade;
             return (
               <li key={entry.id} className="space-y-2">
                 {entry.listing && <ListingTile listing={entry.listing} />}
@@ -686,6 +717,11 @@ function ItemTable({ event, myId }: { event: EventDetail; myId: string }) {
                   <Link href={`/listings/${entry.listing.id}/offer`} className={buttonClasses("primary", "w-full !py-2 text-xs")}>
                     Make an offer
                   </Link>
+                )}
+                {example && (
+                  <p className="rounded-full bg-cream px-2 py-1 text-center text-xs font-bold text-muted">
+                    Example · stays with the practice trader
+                  </p>
                 )}
               </li>
             );

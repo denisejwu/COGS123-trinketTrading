@@ -72,11 +72,13 @@ describe("reset-prototype.sql", () => {
     expect(
       await count("select count(*)::int as n from public.listings l join public.profiles p on p.id = l.owner_id where p.is_demo"),
     ).toBe(1);
+    // The one example sits in the live Swap Meet and Showcase Contest only.
     expect(
       await count(
         "select count(*)::int as n from public.event_entries e join public.profiles p on p.id = e.user_id where p.is_demo",
       ),
-    ).toBe(0);
+    ).toBe(2);
+    expect(await count("select count(*)::int as n from public.event_entries")).toBe(2);
     const events = await db.query<{ title: string; status: string }>(
       `select title, status::text from public.events
        where title in ('Live Swap Meet', 'Live Showcase Contest', 'Mystery Swap', 'Meet & Trade Party') order by title`,

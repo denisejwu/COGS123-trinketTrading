@@ -16,7 +16,8 @@
 begin;
 
 -- Needs the latest database update first (0013: one practice trader;
--- 0014: members are real people only; 0015: live users only).
+-- 0014: members are real people only; 0015: live users only;
+-- 0016: the practice example in the live events).
 -- If it's missing, stop here and change nothing.
 do $$
 begin
@@ -28,6 +29,8 @@ begin
   ) or exists (
     select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and p.proname = 'claim_starter_pack' and p.prosrc like '%_start_offer_as%'
+  ) or not exists (
+    select 1 from pg_proc where proname = '_place_practice_examples'
   ) then
     raise exception 'Run supabase/update.sql first (the latest database update), then run this file again. Nothing was changed.';
   end if;
@@ -100,8 +103,9 @@ update public.events
 -- ...and the practice trader keeps exactly ONE item (see 0015).
 select public._reset_practice_items();
 
--- Live Swap Meet, live Showcase Contest and a Mystery Swap in Blind Boxes
--- (empty: real people bring the items).
+-- Live Swap Meet, live Showcase Contest and a Mystery Swap in Blind Boxes.
+-- Real people bring the items; the practice trader's one item sits in the
+-- Swap Meet and the Showcase Contest as an example (see 0016).
 select public.add_demo_activity((select id from public.communities where slug = 'blind-boxes'));
 
 commit;

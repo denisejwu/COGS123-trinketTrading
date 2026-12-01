@@ -112,10 +112,10 @@ describe("one fake trader, one fake item", () => {
     expect(await visiblePracticeItems()).toBe(1);
   });
 
-  it("the live events start empty and nobody fake is 'going'", async () => {
-    const { rows } = await db.query<{ type: string; status: string; entries: number; going: number }>(
+  it("the live events have only the practice example (Swap Meet + Contest), nobody fake 'going'", async () => {
+    const { rows } = await db.query<{ type: string; status: string; examples: number; going: number }>(
       `select e.type::text as type, e.status::text as status,
-              (select count(*) from public.event_entries x where x.event_id = e.id)::int as entries,
+              (select count(*) from public.event_entries x where x.event_id = e.id)::int as examples,
               (select count(*) from public.event_rsvps x where x.event_id = e.id)::int as going
        from public.events e
        where e.community_id = $1 and e.title in ('Live Swap Meet', 'Live Showcase Contest', 'Mystery Swap')
@@ -123,10 +123,17 @@ describe("one fake trader, one fake item", () => {
       [community],
     );
     expect(rows).toEqual([
-      { type: "mystery_swap", status: "upcoming", entries: 0, going: 0 },
-      { type: "showcase_contest", status: "live", entries: 0, going: 0 },
-      { type: "swap_meet", status: "live", entries: 0, going: 0 },
+      { type: "mystery_swap", status: "upcoming", examples: 0, going: 0 },
+      { type: "showcase_contest", status: "live", examples: 1, going: 0 },
+      { type: "swap_meet", status: "live", examples: 1, going: 0 },
     ]);
+    // ...and that example IS the practice trader's one item.
+    const same = await db.query<{ n: number }>(
+      `select count(distinct x.listing_id)::int as n from public.event_entries x
+       join public.listings l on l.id = x.listing_id join public.profiles p on p.id = l.owner_id
+       where p.is_demo and x.user_id = p.id`,
+    );
+    expect(same.rows[0].n).toBe(1);
   });
 
   it("the practice trader isn't a member of any room", async () => {
@@ -151,6 +158,11 @@ describe("when a real person offers on the practice item", () => {
 
     // What Mochi got is now its one visible item; what I got is on my Private shelf.
     expect(await visiblePracticeItems()).toBe(1);
+    // The events' example follows it, so the example is always Mochi's.
+    const examples = await db.query<{ listing_id: string }>(
+      `select distinct x.listing_id from public.event_entries x join public.profiles p on p.id = x.user_id where p.is_demo`,
+    );
+    expect(examples.rows.map((r) => r.listing_id)).toEqual([gave]);
     const theirs = await db.query<{ is_private: boolean; for_trade: boolean }>(
       "select is_private, for_trade from public.listings where id = $1",
       [gave],
@@ -235,7 +247,7 @@ describe("experienced traders", () => {
 });
 
 describe("adding the live events to another room", () => {
-  it("adds 3 empty events once, and nothing fake", async () => {
+  it("adds 3 events once, with only the practice example and no new fake items", async () => {
     const me = await createUser(db);
     const { rows } = await db.query<{ id: string }>("select id from public.communities where slug = 'enamel-pins'");
     const pins = rows[0].id;
@@ -254,7 +266,7 @@ describe("adding the live events to another room", () => {
        from public.events where community_id = $1`,
       [pins],
     );
-    expect(ev.rows[0]).toEqual({ live: 2, entries: 0 });
+    expect(ev.rows[0]).toEqual({ live: 2, entries: 2 }); // the example in the Swap Meet and the Contest
     const members = await db.query<{ user_id: string }>("select user_id from public.community_members where community_id = $1", [
       pins,
     ]);
