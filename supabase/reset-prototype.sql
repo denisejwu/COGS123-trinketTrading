@@ -32,7 +32,7 @@ begin
   ) or not exists (
     select 1 from pg_proc where proname = '_place_practice_examples'
   ) then
-    raise exception 'Run supabase/update.sql first (the latest database update), then run this file again. Nothing was changed.';
+    raise exception 'Your database is missing a recent update. Run the latest supabase/update.sql (it includes every recent update and is safe to run again), then run this file again. Nothing was changed.';
   end if;
 end;
 $$;

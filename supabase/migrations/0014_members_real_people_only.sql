@@ -24,10 +24,12 @@ begin
 end;
 $$;
 
+drop trigger if exists community_members_real_people_only on public.community_members;
 create trigger community_members_real_people_only
   before insert on public.community_members
   for each row execute function public.skip_practice_trader_rows();
 
+drop trigger if exists event_rsvps_real_people_only on public.event_rsvps;
 create trigger event_rsvps_real_people_only
   before insert on public.event_rsvps
   for each row execute function public.skip_practice_trader_rows();
