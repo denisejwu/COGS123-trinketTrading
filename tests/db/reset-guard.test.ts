@@ -11,7 +11,7 @@ it("reset stops with a clear message if update.sql (0013) wasn't run, and change
   await db.exec(`create or replace function public.add_demo_activity(p_community_id uuid) returns int language plpgsql as $f$
     begin if coalesce(0, 0) < 6 then return 0; end if; return 0; end; $f$;`);
   await db.query("insert into public.profiles (id, username, display_name, is_demo) values ('d0000000-0000-4000-8000-000000000002', 'kai_pins', 'Kai', true)");
-  await expect(db.exec(readFileSync("supabase/reset-prototype.sql", "utf8"))).rejects.toThrow(/Run supabase\/update.sql first/);
+  await expect(db.exec(readFileSync("supabase/reset-prototype.sql", "utf8"))).rejects.toThrow(/missing a recent update/);
   await db.exec("rollback").catch(() => {});
   const n = (await db.query<{ n: number }>("select count(*)::int as n from public.profiles where is_demo")).rows[0].n;
   expect(n).toBe(2); // nothing was changed
